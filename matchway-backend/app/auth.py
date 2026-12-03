@@ -1,4 +1,5 @@
 from fastapi import Header, HTTPException
+from starlette.concurrency import run_in_threadpool
 from supabase import create_client, Client
 import os
 
@@ -41,6 +42,6 @@ async def get_current_user(authorization: str = Header(None)):
 
     token = authorization[7:]
     try:
-        return verifier(token)
+        return await run_in_threadpool(verifier, token)
     except Exception:
         raise HTTPException(status_code=401, detail="Not signed in")

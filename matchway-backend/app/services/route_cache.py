@@ -115,11 +115,14 @@ class _Flight:
     def __init__(self):
         self.event = threading.Event()
         self.value = None
+        self.invalidated = False
 
 
 class RouteCache:
     def __init__(self, max_entries=DEFAULT_MAX_ENTRIES, ttl_seconds=DEFAULT_TTL_SECONDS,
-                 precision=DEFAULT_PRECISION, clock=time.monotonic, allowed_modes=DEFAULT_MODES):
+                 precision=DEFAULT_PRECISION, clock=time.monotonic, allowed_modes=DEFAULT_MODES, wait_timeout=30.0):
+        self._check_ttl(wait_timeout)
+        self._wait_timeout = float(wait_timeout)
         self._check_ttl(ttl_seconds)
         _check_precision(precision)
         if not callable(clock):
@@ -232,11 +235,12 @@ class RouteCache:
                     leader = True
                     self._misses += 1
             if not leader:
-                flight.event.wait()
-                if flight.value is not None:
-                    with self._lock:
+                if not flight.event.wait(self._wait_timeout):
+                    raise TimeoutError("Route cache fetch wait timed out")
+                with self._lock:
+                    if flight.value is not None and not flight.invalidated:
                         self._hits += 1
-                    return copy.deepcopy(flight.value), True
+                        return copy.deepcopy(flight.value), True
                 continue                       # leader failed: loop (cache check again)
             try:
                 value = fetch()                # no lock held
@@ -244,8 +248,9 @@ class RouteCache:
                     try:
                         stored = copy.deepcopy(value)
                         with self._lock:
-                            self._lru.put(key, (self._clock() + self._ttl, stored))
-                        flight.value = copy.deepcopy(stored)
+                            if not flight.invalidated:
+                                self._lru.put(key, (self._clock() + self._ttl, stored))
+                                flight.value = copy.deepcopy(stored)
                     except Exception:
                         pass                   # could not be copied/stored: return it uncached
                 return value, False
@@ -262,10 +267,14 @@ class RouteCache:
         if not isinstance(key, str):
             return False
         with self._lock:
+            if self._inflight.contains(key):
+                self._inflight.get(key).invalidated = True
             return self._lru.remove(key)
 
     def clear(self):
         with self._lock:
+            for key in self._inflight.keys():
+                self._inflight.get(key).invalidated = True
             self._lru.clear()
 
     def size(self):
@@ -341,7 +350,7 @@ def cached_directions(o_lat, o_lon, d_lat, d_lon, fetch, validate, cache=None):
     nothing invalid is stored). Returns the response. If the key cannot be built
     (e.g. odd coordinate types) the cache is bypassed and behaviour is unchanged.
     """
-    cache = cache or _shared_route_cache
+    cache = cache if cache is not None else _shared_route_cache
     try:
         key = cache.make_key((o_lat, o_lon), (d_lat, d_lon), endpoint="directions")
     except (ValueError, TypeError):

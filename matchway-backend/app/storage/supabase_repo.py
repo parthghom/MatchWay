@@ -1,4 +1,5 @@
 import os
+from app.storage.shared_snapshot import shared_snapshot
 from supabase import create_client, Client
 from app.models.driver import Driver
 from app.models.rider import Rider
@@ -22,18 +23,9 @@ class SupabaseRepository:
         self.client.table("riders").upsert(data).execute()
 
     def save_ride(self, ride):
-        # ride is a Ride object from RideService
-        data = {
-            "ride_id": ride.ride_id,
-            "room_id": ride.room_id,
-            "vehicle_type": ride.vehicle_type,
-            "driver_id": ride.driver_id,
-            "rider_ids": ride.rider_ids,
-            "km": ride.km,
-            "exact_share": ride.exact_share,
-            "status": ride.status
-        }
-        self.client.table("rides").upsert(data).execute()
+        # Ride state is committed by mw_commit_state with room approvals and events.
+        # Do not independently write the legacy rides table.
+        return None
 
     def save_review(self, ride_id, reviewer_id, target_id, stars, target_role=None):
         data = {

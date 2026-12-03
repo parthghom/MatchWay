@@ -601,3 +601,30 @@ Remaining limitations:
 
 Next: Phase 6 - Dynamic Matching Engine Integration.
 
+
+## Phases 6–10 — Backend implementation checkpoint (local verification pending)
+Baseline: ab79baa; Windows 614 passed, 7 failed, 4 warnings.
+- Phase 6: opt-in server-side solo road routes, pairwise overlap and group detour eligibility in the actual RideService/RoomManager path. Legacy Trie remains available. Pickup tier then overlap then EMA gap rank eligible rooms. Existing time, flow, vehicle, gender, blocking and capacity constraints retained.
+- Phase 7: dynamic room plans support distinct drops, common pickup at first rider's requested pickup (all riders within 50 m), and membership change invalidates plan; pre-dispatch cancellation replans and clears votes. All members must agree before dispatch in dynamic mode.
+- Phase 8: bounded enumeration of up to 24 distinct drop orders, up to three Ola alternatives per order; ordered pipe-separated waypoints, cached raw responses, leg count and stop proximity validation, Phase 3 road-quality comparison after per-passenger detour checks. Defaults 70% overlap, 20% distance/time increase and 600 seconds extra time, 50 m snap tolerance. No straight-line fallback. Identical drop coordinates grouped.
+- Phase 9: immutable planned geometry and ordered drop manifest on ride, authenticated POST /rides/drop-stop (ride_id, zero-based stop_index), retry-safe drop recording, completion only after all stops, authenticated dynamic completion. Existing OTP/dispatch retained. Driver remains busy until completion. No new database schema.
+- Phase 10: base fare split among all passengers, each leg's distance charge split among passengers still aboard; deterministic integer-paise allocation, quoted fares frozen at dispatch, individual_fares and fare_breakdown exposed. Legacy exact_share is an average for compatibility, not an individual quote. Dynamic total uses half-up rounding, which can differ by a paise from legacy rounding.
+- Enable only for backend testing with MATCHWAY_DYNAMIC_ROUTING=1 in process environment before starting server. Default off to avoid breaking current frontend (which cannot yet record drop stops or display individual fares). No frontend or database changes. Driver ID must match authenticated user ID for drop/complete. Do not enable in production until frontend and persistence phases are complete.
+- Tests: 31 new offline tests passed in 0.23s; sandbox baseline 519 passed, 1 failed, 14 collection errors; after 550 passed, same 1 failure and 14 collection errors (missing existing supabase dependency). Expected local 645 passed, 7 failed, 4 warnings, subject to verification. No live requests. Python compilation passed.
+- Limitations: synchronous routing can block API worker; up to 24 requests per candidate room, no global planning budget or cross-worker coordination; common pickup requires walking, not multiple pickup stops; solo route overlap and detour heuristics do not prove physical road identity; no live validation of multi-waypoint alternatives; main-road preference heuristic only; route/stop/fare state is process-local and not persisted; no actual payment processing; drop confirmation is driver-reported, not GPS verified; legacy API authentication limitations remain; no full API integration tests executed due to missing dependency. Phase 11 onward not started. Local verification and commit pending.
+
+## Phase 10.1 — Partial stabilization patch (local verification pending)
+- Removed empty and completed rooms; completion retries are idempotent.
+- Added process-local shared reentrant locking for ride and dispatcher operations; synchronous API handlers run in worker threads. Network planning still holds the coarse lock.
+- Added authentication and ownership checks for ride/room/driver endpoints, OTP clearing and secure random generation, driver coordinates, plan-version approval, fare-mode indicator. Existing anonymous API tests require migration to authenticated callers.
+- Added cache active-flight invalidation and bounded waiter timeout.
+- 424 targeted tests passed (417 existing plus 7 new). Full suite blocked by missing Supabase dependency (14 collection errors).
+- Remaining: authenticated API integration tests and migration, driver role enforcement, OTP attempt limits, profile and history baseline investigation, live routing, multi-process concurrency, frontend fare display. Not production ready. Do not enable dynamic routing yet.
+
+
+## Consolidated stabilization through Phase 10
+- Migrated legacy API tests to authenticated identities, with approved driver profiles provisioned only in tests. No production authentication bypass.
+- Fixed missing-key and demo approval test isolation; corrected invalid PAN test data without weakening validation. Restored authenticated in-memory trip history, driver location verification and completion idempotency.
+- Enforced approved driver role and ride ownership, five failed OTP attempts invalidate the code, added security regression tests, included fare allocation in plan version and exposed personal fares to existing rider screens.
+- Offline full suite: 661 passed, 2 deprecation warnings. Supabase SDK unavailable in sandbox; a temporary fail-closed import shim outside the project enabled offline collection. No live Supabase/Ola requests or mobile runtime tests performed.
+- Remaining limitations: dynamic routing disabled by default; coarse process-local lock still spans routing calls, multi-worker coordination and persistence deferred, OTP lockout recovery not implemented, full multi-stop driver UI and live road calibration pending. Local verification required before commit.

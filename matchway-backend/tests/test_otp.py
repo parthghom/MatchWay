@@ -21,9 +21,9 @@ def test_otp_verification_cycle():
 def test_otp_wrong_code():
     service = OTPService()
     ride_id = "ride123"
-    service.generate(ride_id)
+    code = service.generate(ride_id)
 
-    assert service.verify(ride_id, "0000") is False
+    assert service.verify(ride_id, "0000" if code != "0000" else "0001") is False
 
 def test_otp_unknown_ride():
     service = OTPService()

@@ -8,6 +8,8 @@
 #    distance is reduced by a bonus for a high EMA rating (see RATING_METRES_PER_STAR).
 #    Drivers rated under MIN_DRIVER_SCORE are not offered rides.
 
+from threading import RLock
+from app.engine.synchronization import synchronized
 from app.engine.hash_map import HashMap
 from app.engine.queue import Queue
 from app.engine.min_heap import MinHeap
@@ -25,6 +27,7 @@ MIN_DRIVER_SCORE = 2.0
 
 class DriverDispatcher:
     def __init__(self):
+        self._lock = RLock()
         # rating_of(driver_id) -> EMA score. RideService plugs its ReviewService in here.
         # While it is None every driver counts the same and only the distance matters.
         self.rating_of = None
@@ -33,10 +36,12 @@ class DriverDispatcher:
         # spot_queues: "spot_id|vehicle_type" -> Queue
         self.spot_queues = HashMap()
 
+    @synchronized
     def update_driver(self, driver):
         """Stores or replaces the driver state."""
         self.drivers.put(driver.id, driver)
 
+    @synchronized
     def arrive_at_spot(self, spot_id, driver_id):
         """Enqueues a driver at a specific pickup spot."""
         if not self.drivers.contains(driver_id):
@@ -53,6 +58,7 @@ class DriverDispatcher:
         queue = self.spot_queues.get(key)
         queue.enqueue(driver_id)
 
+    @synchronized
     def set_location(self, driver_id, name, vehicle_type, lat, lon):
         """A driver app reports its live position. A new driver is added; a known one keeps is_busy."""
         if self.drivers.contains(driver_id):
@@ -66,6 +72,7 @@ class DriverDispatcher:
         self.drivers.put(driver_id, driver)
         return driver
 
+    @synchronized
     def go_offline(self, driver_id):
         """Takes the driver out, so no new rides are offered to him."""
         if self.drivers.contains(driver_id):
@@ -74,6 +81,7 @@ class DriverDispatcher:
     def _rating(self, driver_id):
         return self.rating_of(driver_id) if self.rating_of is not None else DEFAULT_RATING
 
+    @synchronized
     def find_driver(self, spot_id, lat, lon, vehicle_type, search_radius_m=3000, exclude=None):
         """Finds the best available driver using FIFO or Nearest-Neighbor.
         `exclude` is a list of driver ids that must not be picked (they declined this ride)."""
@@ -124,6 +132,7 @@ class DriverDispatcher:
         self.drivers.put(best_driver_id, driver)
         return driver
 
+    @synchronized
     def count_nearby(self, lat, lon, vehicle_type, start_m=2000, step_m=1000, max_m=10000):
         """Counts free drivers of this vehicle type around a point.
         Looks within 2 km first; if there are none it widens by 1 km at a time,
@@ -145,6 +154,7 @@ class DriverDispatcher:
             radius += step_m
         return 0, max_m
 
+    @synchronized
     def release_driver(self, driver_id):
         """Marks a driver as available."""
         if self.drivers.contains(driver_id):

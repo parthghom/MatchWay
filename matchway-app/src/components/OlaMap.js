@@ -49,7 +49,7 @@ export function buildHtml(api) {
   var API = ${JSON.stringify(api.replace(/\/+$/, ''))};
   var STYLE = API + '/maps/ola/${STYLE_PATH}';
   var OLA = /^https:\\/\\/(api|app)\\.olamaps\\.io\\//;
-  var queue = [], ready = false, map, userMarker, pickupMarker, dropMarker, spotMarkers = [];
+  var queue = [], ready = false, map, userMarker, pickupMarker, dropMarker, spotMarkers = [], stopMarkers = [];
 
   function send(obj) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(obj));
@@ -91,6 +91,29 @@ export function buildHtml(api) {
         return new maplibregl.Marker({ element: el }).setLngLat([sp.longitude, sp.latitude]).addTo(map);
       });
     } else if (c.t === 'route') {
+      stopMarkers.forEach(function(m) { m.remove(); });
+      stopMarkers = [];
+      if (c.legs && c.legs.length) {
+        var colors = ['#FFC800', '#36D6FF', '#B28AFF', '#35D07F'];
+        var features = [], bounds = new maplibregl.LngLatBounds();
+        c.legs.forEach(function(leg, i) {
+          var points = leg.points.map(function(p) { return [p[1], p[0]]; });
+          if (points.length < 2) return;
+          points.forEach(function(p) { bounds.extend(p); });
+          var color = colors[i % colors.length];
+          features.push({type:'Feature', properties:{color:color}, geometry:{type:'LineString',coordinates:points}});
+          var stop = (c.stops || [])[i];
+          if (stop) {
+            var el = dot('spot'); el.style.backgroundColor = color;
+            el.textContent = String(i+1);
+            var label = dot('lbl'); label.textContent = stop.name || 'Drop'; el.appendChild(label);
+            stopMarkers.push(new maplibregl.Marker({element:el}).setLngLat(lngLat(stop)).addTo(map));
+          }
+        });
+        map.getSource('route').setData({type:'FeatureCollection',features:features});
+        if (c.fit && !bounds.isEmpty()) map.fitBounds(bounds,{padding:c.pad || 60,duration:600,maxZoom:16});
+        return;
+      }
       var pts = (c.points || []).map(function (p) { return [p[1], p[0]]; });
       map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: pts } });
       if (pts.length > 1 && c.fit) {
@@ -126,7 +149,7 @@ export function buildHtml(api) {
       paint: { 'line-color': '#0B0B0B', 'line-width': 9 } });
     map.addLayer({ id: 'route-line', type: 'line', source: 'route',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#FFC800', 'line-width': 5 } });
+      paint: { 'line-color': ['coalesce', ['get', 'color'], '#FFC800'], 'line-width': 5 } });
     ready = true;
     queue.forEach(run);
     queue = [];
@@ -151,7 +174,7 @@ export function buildHtml(api) {
 }
 
 const OlaMap = forwardRef(function OlaMap(
-  { user, userIcon, route, pickup, drop, spots, visible = true, fitPad, noCenter, pin, onMoved, onMoveStart, style, children },
+  { user, userIcon, route, routeLegs, dropStops, pickup, drop, spots, visible = true, fitPad, noCenter, pin, onMoved, onMoveStart, style, children },
   ref
 ) {
   const web = useRef(null);
@@ -183,8 +206,8 @@ const OlaMap = forwardRef(function OlaMap(
   }, [pickup, drop, cmd]);
 
   useEffect(() => {
-    cmd({ t: 'route', points: route || null, fit: !!route, pad: fitPad });
-  }, [route, fitPad, cmd]);
+    cmd({ t: 'route', points: route || null, legs: routeLegs || null, stops: dropStops || [], fit: !!(route || routeLegs), pad: fitPad });
+  }, [route, routeLegs, dropStops, fitPad, cmd]);
 
   useEffect(() => {
     cmd({ t: 'spots', list: spots || [] });
@@ -217,7 +240,7 @@ const OlaMap = forwardRef(function OlaMap(
       // the page may have loaded after the first props: send them again
       if (user) cmd({ t: 'user', lat: user.lat, lon: user.lon, icon: userIcon });
       cmd({ t: 'markers', pickup: pickup || null, drop: drop || null });
-      cmd({ t: 'route', points: route || null, fit: !!route, pad: fitPad });
+      cmd({ t: 'route', points: route || null, legs: routeLegs || null, stops: dropStops || [], fit: !!(route || routeLegs), pad: fitPad });
       cmd({ t: 'spots', list: spots || [] });
       cmd({ t: 'pin', on: !!pin });
     } else if (m.t === 'moved') {

@@ -22,12 +22,17 @@ class VirtualRoom:
         self.capacity = VEHICLE_CAPACITY[vehicle_type]
         self.members = [] # List of (rider, request) pairs
         self.closed = False
+        self.shared_plan = None
+        self.cancellation_revision = 0
+        self.last_cancellation = None
+        self.replacement_until = None
+        self.replacement_expired = False
 
     def is_full(self):
         return len(self.members) >= self.capacity
 
     def can_join(self, rider, request):
-        if self.closed:
+        if self.closed or request.vehicle_type != self.vehicle_type or any(r.id == rider.id or q.flow != request.flow for r,q in self.members):
             return False
         # a) Capacity check
         if self.is_full():
@@ -90,7 +95,7 @@ class RoomManager:
         self.places = HashMap()     # rider_id -> (pickup, drop) coordinates, for riders placed by location
         self.room_counter = 0
 
-    def _closeness(self, room, pickup, drop):
+    def _closeness(self, room, pickup, drop, dynamic=False):
         """How close this rider's pickup is to the room, as the widest gap to any member (metres),
         or None when somebody is too far away (pickup beyond the widest tier, drop beyond the drop
         radius) or has no coordinates to compare with."""
@@ -104,7 +109,7 @@ class RoomManager:
                 return None
             if d > worst:
                 worst = d
-            if drop is not None and their_drop is not None:
+            if not dynamic and drop is not None and their_drop is not None:
                 if haversine_m(drop[0], drop[1], their_drop[0], their_drop[1]) > DROP_RADIUS_M:
                     return None
         return worst
@@ -115,7 +120,7 @@ class RoomManager:
                 return tier
         return PICKUP_TIERS_M[-1]
 
-    def assign(self, rider, request, is_blocked=None, score_of=None, max_gap=None, pickup=None, drop=None):
+    def assign(self, rider, request, is_blocked=None, score_of=None, max_gap=None, pickup=None, drop=None, plan_for=None):
         """Puts the rider in the best room.
         - is_blocked(a, b): rooms that hold somebody blocked with this rider are skipped.
         - score_of(rider_id): the rider's EMA rating. When given, the room whose riders are
@@ -136,12 +141,14 @@ class RoomManager:
         best_room = None
         best_gap = None
         best_tier = None
+        best_plan = None
+        best_overlap = -1
         for room in rooms:
             if not room.can_join(rider, request):
                 continue
             tier = None
             if geo:
-                metres = self._closeness(room, pickup, drop)
+                metres = self._closeness(room, pickup, drop, dynamic=plan_for is not None)
                 if metres is None:
                     continue
                 tier = self._tier(metres)
@@ -169,28 +176,42 @@ class RoomManager:
                     continue
                 gap = abs(total / len(room.members) - mine)
 
+            plan = None
+            if plan_for is not None:
+                plan = plan_for(room.rider_ids() + [rider.id])
+                if plan is None:
+                    continue
+            overlap = plan.overlap_percent if plan is not None else 0
             # nearer tier first, then the closer rating; on a full tie the older room keeps winning
             better = best_room is None
             if not better and geo and tier < best_tier:
                 better = True
-            elif not better and (not geo or tier == best_tier) and gap < best_gap:
+            elif not better and (not geo or tier == best_tier) and (overlap > best_overlap or (overlap == best_overlap and gap < best_gap)):
                 better = True
             if better:
                 best_room = room
                 best_gap = gap
                 best_tier = tier
+                best_plan = plan
+                best_overlap = overlap
 
         if geo:
             self.places.put(rider.id, (pickup, drop))
 
         if best_room is not None:
             best_room.add(rider, request)
+            best_room.shared_plan = best_plan
             return best_room
 
         # No room fits, create a new one
         self.room_counter += 1
         new_room = VirtualRoom(f"room_{self.room_counter}", request.vehicle_type)
         new_room.add(rider, request)
+        if plan_for is not None:
+            new_room.shared_plan = plan_for([rider.id])
+            if new_room.shared_plan is None:
+                if geo: self.places.remove(rider.id)
+                raise ValueError("No verified road plan")
 
         # Update the rooms list in the HashMap
         rooms.append(new_room)
@@ -214,6 +235,7 @@ class RoomManager:
         for i in range(len(rooms)):
             room = rooms[i]
             if room.remove(rider_id):
+                room.shared_plan = None
                 if len(room.members) == 0:
                     rooms.pop(i)
                     if len(rooms) == 0:

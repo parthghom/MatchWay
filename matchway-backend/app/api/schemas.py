@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic import BaseModel
 from typing import List, Optional
 from app.models.driver import Driver
@@ -44,6 +45,8 @@ class CancelRequest(BaseModel):
 
 class ContinueRequest(BaseModel):
     rider_id: str
+    plan_version: Optional[str] = None
+    decision: Literal["continue", "replace"] = "continue"
 
 class ConfirmResponse(BaseModel):
     confirmed: bool
@@ -130,3 +133,8 @@ class DriverOfflineRequest(BaseModel):
 class DriverAnswerRequest(BaseModel):
     ride_id: str
     driver_id: str
+
+
+class DropStopRequest(BaseModel):
+    ride_id: str
+    stop_index: int

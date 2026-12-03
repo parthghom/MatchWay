@@ -30,7 +30,8 @@ def test_route_distance_km(monkeypatch):
     res = route_distance_km(18.7, 73.3, 18.8, 73.4, http_post=fake_http_post)
     assert res == (11.68, 18.62)
 
-def test_route_distance_km_no_key(monkeypatch):
+def test_route_distance_km_no_key(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("OLA_MAPS_API_KEY", raising=False)
     # Ensure no .env file exists or is read by using a fake http_post but the key check happens first
     with pytest.raises(RuntimeError, match="Ola Maps key missing"):

@@ -9,7 +9,7 @@ const TOP = (StatusBar.currentHeight || 24) + 16;
 const rupee = (n) => `₹${Math.round(n)}`;
 const KIND = { bike: '🏍️ Bike', auto: '🛺 Auto', cab: '🚕 Cab' };
 
-export default function DriverSearchScreen({ pickup, drop, vehicle, fareLow, fareHigh, riders, roomId, busy, onCancel, onFound }) {
+export default function DriverSearchScreen({ pickup, drop, vehicle, fareLow, fareHigh, riders, roomId, busy, onCancel, onFound, onReopen }) {
   const [drivers, setDrivers] = useState(null);
   const [tries, setTries] = useState(0);
   const [offered, setOffered] = useState(false);   // a driver has the request and is deciding
@@ -27,6 +27,8 @@ export default function DriverSearchScreen({ pickup, drop, vehicle, fareLow, far
     let alive = true;
     async function attempt() {
       try {
+        const room = await api.get(`/rooms/${roomId}`);
+        if (alive && !room.data.ready && room.data.cancellation) { onReopen(); return; }
         const res = await api.post('/rides/confirm', { room_id: roomId });
         if (alive) setOffered(!!res.data.offered);
         if (alive && res.data.confirmed && !found.current) {
@@ -42,7 +44,7 @@ export default function DriverSearchScreen({ pickup, drop, vehicle, fareLow, far
     attempt();
     const t = setInterval(attempt, 4000);
     return () => { alive = false; clearInterval(t); };
-  }, [roomId, onFound]);
+  }, [roomId, onFound, onReopen]);
 
   useEffect(() => {
     let alive = true;

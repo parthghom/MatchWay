@@ -64,3 +64,41 @@ def split_payment(vehicle_type, km, rider_ids):
         results.append((r_id, amount))
 
     return results
+
+
+def segment_payments(vehicle_type, leg_distances_m, drop_order):
+    """Split base fare among all riders, each road leg among those still aboard.
+    Allocate integer paise by deterministic equal-share remainder, conserving the vehicle total.
+    Returns (payments, per-leg breakdown). No pickup approach charge.
+    """
+    from decimal import Decimal, ROUND_HALF_UP
+    distances = tuple(leg_distances_m)
+    groups = tuple(tuple(g) for g in drop_order)
+    ids = [r for g in groups for r in g]
+    if (vehicle_type not in VEHICLE_CAPACITY or not 1 <= len(ids) <= VEHICLE_CAPACITY[vehicle_type]
+            or len(ids) != len(set(ids)) or len(groups) != len(distances) or any(not g for g in groups)):
+        raise ValueError('invalid fare manifest')
+    if any(isinstance(d,bool) or not isinstance(d,(int,float)) or not math.isfinite(d) or d<0 for d in distances):
+        raise ValueError('invalid leg distance')
+    # Round cumulative vehicle charges, so rounding across legs cannot inflate total.
+    def cents(v):
+        return int(v.quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+    running = Decimal(str(BASE_FARE[vehicle_type]))*100
+    total = cents(running)
+    amounts = {r:0 for r in ids}
+    breakdown=[]
+    def allocate(cost, aboard, kind):
+        q, rem = divmod(cost,len(aboard))
+        shares=[]
+        for i,r in enumerate(sorted(aboard)):
+            n=q+(i<rem); amounts[r]+=n; shares.append({'rider_id':r,'amount':n/100})
+        breakdown.append({'kind':kind,'amount':cost/100,'shares':shares})
+    aboard=list(ids)
+    allocate(total,aboard,'base')
+    for i,(d,g) in enumerate(zip(distances,groups)):
+        running += Decimal(str(PER_KM[vehicle_type]))*Decimal(str(d))/10
+        next_total=cents(running)
+        allocate(next_total-total,aboard,i)
+        total=next_total
+        aboard=[r for r in aboard if r not in g]
+    return [(r,amounts[r]/100) for r in ids], breakdown

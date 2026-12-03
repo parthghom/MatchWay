@@ -1,3 +1,4 @@
+from conftest import auth_headers, driver_headers
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
@@ -48,7 +49,7 @@ def fresh():
 
 def test_finished_ride_shows_in_driver_and_rider_history_via_api():
     client.post("/drivers/location", json={"driver_id": "drv-1", "name": "Raj", "vehicle_type": "cab",
-                                           "latitude": 18.5005, "longitude": 73.8005})
+                                           "latitude": 18.5005, "longitude": 73.8005}, headers=driver_headers('drv-1'))
 
     def book(rid, uid):
         return client.post("/rides/request", json={
@@ -57,21 +58,21 @@ def test_finished_ride_shows_in_driver_and_rider_history_via_api():
                         "vehicle_type": "cab", "time_window_start": 600, "time_window_end": 660},
             "route": ["Gate", "Mall"], "pickup_lat": 18.5, "pickup_lon": 73.8, "km": 8.0,
             "pickup_name": "College Gate", "drop_lat": 18.55, "drop_lon": 73.9, "drop_name": "Mall", "user_id": uid,
-        }).json()["room_id"]
+        }, headers=auth_headers(uid)).json()["room_id"]
 
     room = book("r1", "user-1")
-    client.post("/rooms/continue", json={"rider_id": "r1"})
-    client.post("/rides/confirm", json={"room_id": room})
-    ride_id = client.get("/drivers/drv-1/ride").json()["ride_id"]
-    client.post("/rides/driver/accept", json={"ride_id": ride_id, "driver_id": "drv-1"})
-    otp = client.post("/rides/confirm", json={"room_id": room}).json()["otp"]
-    client.post("/rides/start", json={"ride_id": ride_id, "otp": otp})
-    client.post("/rides/complete", json={"ride_id": ride_id})
-    client.post("/rides/complete", json={"ride_id": ride_id})      # a second call must not add it twice
+    client.post("/rooms/continue", json={"rider_id": "r1"}, headers=auth_headers(state.current.rides.identity('r1')))
+    client.post("/rides/confirm", json={"room_id": room}, headers=auth_headers('user-1'))
+    ride_id = client.get("/drivers/drv-1/ride", headers=driver_headers('/drivers/drv-1/ride'.split('/')[2])).json()["ride_id"]
+    client.post("/rides/driver/accept", json={"ride_id": ride_id, "driver_id": "drv-1"}, headers=driver_headers('drv-1'))
+    otp = client.post("/rides/confirm", json={"room_id": room}, headers=auth_headers('user-1')).json()["otp"]
+    client.post("/rides/start", json={"ride_id": ride_id, "otp": otp}, headers=driver_headers(state.current.rides.rides.get(ride_id).driver_id))
+    client.post("/rides/complete", json={"ride_id": ride_id}, headers=driver_headers(state.current.rides.rides.get(ride_id).driver_id))
+    client.post("/rides/complete", json={"ride_id": ride_id}, headers=driver_headers(state.current.rides.rides.get(ride_id).driver_id))      # a second call must not add it twice
 
-    mine = client.get("/history/rider/user-1").json()["trips"]
+    mine = client.get("/history/rider/user-1", headers=auth_headers('/history/rider/user-1'.split('/')[-1])).json()["trips"]
     assert len(mine) == 1 and mine[0]["fare"] == 200.0 and mine[0]["pickup"] == "College Gate" and mine[0]["drop"] == "Mall"
-    drv = client.get("/history/driver/drv-1").json()["trips"]
+    drv = client.get("/history/driver/drv-1", headers=auth_headers('/history/driver/drv-1'.split('/')[-1])).json()["trips"]
     assert len(drv) == 1 and drv[0]["fare"] == 200.0 and drv[0]["riders"] == 1
-    assert client.get("/history/driver/nobody").json() == {"trips": []}
-    assert client.get("/history/admin/x").status_code == 404
+    assert client.get("/history/driver/nobody", headers=auth_headers('/history/driver/nobody'.split('/')[-1])).json() == {"trips": []}
+    assert client.get("/history/admin/x", headers=auth_headers('/history/admin/x'.split('/')[-1])).status_code == 404

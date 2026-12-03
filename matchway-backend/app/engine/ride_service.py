@@ -16,6 +16,9 @@
 #    well-rated drivers are preferred when a driver is chosen.
 
 import math
+import hashlib
+import json
+from app.engine.synchronization import synchronized
 import time
 
 from app.engine.hash_map import HashMap
@@ -25,9 +28,11 @@ from app.engine.matching_engine import MatchingEngine
 from app.engine.driver_dispatch import DriverDispatcher
 from app.engine.reviews import ReviewService
 from app.engine.otp import OTPService
-from app.engine.fare import approximate_fare_range, exact_fare, split_payment
+from app.engine.trip_history import TripHistory, now_iso
+from app.engine.fare import approximate_fare_range, exact_fare, split_payment, segment_payments
 
 
+REPLACEMENT_SECONDS = 120
 GROUP_ACCEPT_SECONDS = 15   # everybody in a full group must accept within this time
 OFFER_SECONDS = 30          # a driver has this long to accept an offered ride
 DECLINE_COOLDOWN = 60       # a driver who declined is not offered the same ride again for this long
@@ -56,6 +61,13 @@ class Ride:
         self.drop = None
         self.offered_at = None
         self.payments = None           # filled when the ride completes
+        self.shared_plan = None
+        self.drop_cursor = 0
+        self.drop_stops = []
+        self.dropped_riders = []
+        self.replacement_room_id = None
+        self.fare_breakdown = None
+        self.quoted_payments = None
         self.riders = []               # [{"rider_id", "name"}]: who was on board (kept after the room is gone)
 
 class RiderRecord:
@@ -72,13 +84,17 @@ class RiderRecord:
         self.km = km
 
 class RideService:
-    def __init__(self, dispatcher):
+    def __init__(self, dispatcher, planner=None):
         self.dispatcher = dispatcher
+        self._lock = dispatcher._lock
+        self.planner = planner
+        self.passenger_routes = HashMap()
         self.room_manager = RoomManager()
         self.nearby = NearbyIndex()      # waiting riders by pickup position (for "N people in 10 m")
         self.engine = MatchingEngine()
         self.reviews = ReviewService()
         self.otp_service = OTPService()
+        self.history = TripHistory()
         # the dispatcher asks us for a driver's rating, so well-rated drivers are preferred
         self.dispatcher.rating_of = self.reviews.get_score
 
@@ -112,10 +128,22 @@ class RideService:
     def rating_summary(self, identity):
         return self.reviews.summary(identity)
 
+    @synchronized
     def request_ride(self, rider, request, route, pickup_lat, pickup_lon, km,
                      pickup_name=None, drop_lat=None, drop_lon=None, drop_name=None, user_id=None):
         if self.engine.entries.contains(rider.id) and self.engine.entries.get(rider.id).active is True:
             raise ValueError("Rider already has an active request")
+        if not math.isfinite(km) or km < 0 or request.rider_id != rider.id:
+            raise ValueError("Invalid ride request")
+        if self.planner is not None:
+            if drop_lat is None or drop_lon is None:
+                raise ValueError("Destination coordinates required for dynamic routing")
+            try:
+                passenger = self.planner.passenger(rider.id, (pickup_lat,pickup_lon), (drop_lat,drop_lon), drop_name or "Drop")
+            except (ValueError, RuntimeError, OSError):
+                raise ValueError("Verified road route unavailable") from None
+            km = passenger.solo.distance_m / 1000
+            self.passenger_routes.put(rider.id, passenger)
         if user_id:
             self.user_of_rider.put(rider.id, user_id)
         # the rating comes from the server's record, never from what the phone says
@@ -129,9 +157,20 @@ class RideService:
 
         # 3. Assign to room: by distance (pickup tiers, drop radius), not by exact place name
         drop = (drop_lat, drop_lon) if drop_lat is not None and drop_lon is not None else None
-        room = self.room_manager.assign(
-            rider, request, is_blocked=self._blocked, score_of=self.rating_of, max_gap=MAX_RATING_GAP,
-            pickup=(pickup_lat, pickup_lon), drop=drop)
+        try:
+            room = self.room_manager.assign(
+                rider, request, is_blocked=self._blocked, score_of=self.rating_of, max_gap=MAX_RATING_GAP,
+                pickup=(pickup_lat, pickup_lon), drop=drop,
+                plan_for=self._plan_for if self.planner is not None else None)
+        except Exception:
+            self.engine.unregister(rider.id)
+            self.riders.remove(rider.id)
+            if self.passenger_routes.contains(rider.id): self.passenger_routes.remove(rider.id)
+            raise
+        if room.replacement_until is not None:
+            room.replacement_until = None
+            room.replacement_expired = False
+            room.cancellation_revision += 1
         self.rooms_by_id.put(room.room_id, room)
         self.nearby.add(rider.id, pickup_lat, pickup_lon)
 
@@ -149,8 +188,25 @@ class RideService:
         # 5. Fare range
         fare_range = approximate_fare_range(request.vehicle_type, km, len(room.members))
 
+        if room.shared_plan is not None:
+            quotes, _ = segment_payments(room.vehicle_type, [l.distance_m for l in room.shared_plan.geometry.legs], room.shared_plan.order)
+            quote = next(a for r,a in quotes if r == rider.id)
+            fare_range = (quote, quote)
         return RequestResult(room.room_id, filtered_matches, fare_range)
 
+    def _plan_for(self, ids):
+        try:
+            return self.planner.plan([self.passenger_routes.get(r) for r in ids])
+        except (ValueError, RuntimeError, OSError, KeyError):
+            return None
+
+    def _ensure_plan(self, room):
+        if self.planner is not None and room.shared_plan is None:
+            room.shared_plan = self._plan_for(room.rider_ids())
+            if room.shared_plan is None:
+                raise ValueError("No verified shared road plan")
+
+    @synchronized
     def cancel_request(self, rider_id):
         """Takes a rider out of matching and out of their room (before a driver is assigned)."""
         if not self.riders.contains(rider_id):
@@ -161,17 +217,42 @@ class RideService:
             room = self.rooms_by_id.get(room_id)
             if rider_id in room.rider_ids() and self.ride_of_room.contains(room_id):
                 offered = self.rides.get(self.ride_of_room.get(room_id))
-                if offered.status != "offered":
-                    raise ValueError("A driver is already assigned, so this ride can no longer be cancelled here")
-                self._drop_offer(offered)      # still only an offer: take it back from the driver
+                if offered.status not in ("offered", "confirmed") or (offered.status == "confirmed" and self.planner is None):
+                    raise ValueError("An active ride cannot be cancelled remotely; arrange a safe stop with the driver")
+                if offered.status == "confirmed":
+                    offered.status = "cancelled"
+                    offered.otp = None
+                    offered.replacement_room_id = room_id if len(room.members) > 1 else None
+                    for table in (self.otp_service.codes, self.otp_service.failures):
+                        if table.contains(offered.ride_id): table.remove(offered.ride_id)
+                    self.dispatcher.release_driver(offered.driver_id)
+                    self.ride_of_room.remove(room_id)
+                else:
+                    self._drop_offer(offered)
 
+        old_room = self.room_of(rider_id)
         self.engine.unregister(rider_id)
         self.room_manager.remove(rider_id, record.request)
         self.nearby.remove(rider_id)
         self.riders.remove(rider_id)
+        if self.passenger_routes.contains(rider_id): self.passenger_routes.remove(rider_id)
+        if old_room is not None and self.planner is not None:
+            old_room.cancellation_revision += 1
+            old_room.last_cancellation = {"revision": old_room.cancellation_revision, "name": record.rider.name}
+            old_room.closed = False
+            old_room.replacement_until = None
+            old_room.replacement_expired = False
+            for rid in old_room.rider_ids():
+                if self.votes.contains(rid): self.votes.remove(rid)
+            if self.full_since.contains(old_room.room_id): self.full_since.remove(old_room.room_id)
+            if old_room.members: old_room.shared_plan = self._plan_for(old_room.rider_ids())
+        if old_room is not None and not old_room.members:
+            self.rooms_by_id.remove(old_room.room_id)
+            if self.full_since.contains(old_room.room_id): self.full_since.remove(old_room.room_id)
         if self.votes.contains(rider_id):
             self.votes.remove(rider_id)
 
+    @synchronized
     def people_nearby(self, rider_id):
         """How many other waiting riders (same flow and vehicle, room still open) have their pickup
         within 10 / 20 / 50 m of this rider. Returns [{"radius_m": 10, "count": n}, ...]."""
@@ -193,9 +274,11 @@ class RideService:
                     counts[i] += 1
         return [{"radius_m": PICKUP_TIERS_M[i], "count": counts[i]} for i in range(len(PICKUP_TIERS_M))]
 
+    @synchronized
     def set_rider_user(self, rider_id, user_id):
         self.user_of_rider.put(rider_id, user_id)
 
+    @synchronized
     def room_of(self, rider_id):
         for room_id in self.rooms_by_id.keys():
             room = self.rooms_by_id.get(room_id)
@@ -203,14 +286,19 @@ class RideService:
                 return room
         return None
 
+    @synchronized
     def ride_for_room(self, room_id):
         if self.ride_of_room.contains(room_id):
             return self.rides.get(self.ride_of_room.get(room_id))
         return None
 
     def _group_key(self, room):
-        return ",".join(sorted(room.rider_ids()))
+        plan = room.shared_plan
+        fares = segment_payments(room.vehicle_type, [l.distance_m for l in plan.geometry.legs], plan.order)[0] if plan else None
+        payload = [room.cancellation_revision, sorted(room.rider_ids()), plan.to_dict() if plan else None, fares]
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
+    @synchronized
     def room_status(self, room_id, now=None):
         """Who is in the room, who has accepted, and the 15 s timer when the room is full."""
         if not self.rooms_by_id.contains(room_id):
@@ -218,7 +306,14 @@ class RideService:
         now = time.time() if now is None else now
         room = self.rooms_by_id.get(room_id)
         ids = room.rider_ids()
-
+        if room.replacement_until is not None and now >= room.replacement_until:
+            room.replacement_until = None
+            room.replacement_expired = True
+            room.cancellation_revision += 1
+            for rid in ids:
+                if self.votes.contains(rid): self.votes.remove(rid)
+        if self.planner is not None and room.members and room.shared_plan is None and not room.closed:
+            room.shared_plan = self._plan_for(ids)
         seconds_left = None
         if room.is_full() and not room.closed:
             if not self.full_since.contains(room_id):
@@ -249,8 +344,22 @@ class RideService:
             record = self.riders.get(m_rider.id)
             if record.km > max_km:
                 max_km = record.km
-        exact_share = exact_fare(room.vehicle_type, max_km, len(room.members))
+        exact_share = exact_fare(room.vehicle_type, max_km, len(room.members)) if room.members else None
+        plan = room.shared_plan
+        payments = None
+        if plan is not None:
+            payments, _ = segment_payments(room.vehicle_type, [l.distance_m for l in plan.geometry.legs], plan.order)
+            exact_share = round(sum(a for _,a in payments)/len(payments),2)
         return {
+            "cancellation": room.last_cancellation,
+            "replacement_seconds_left": max(0, math.ceil(room.replacement_until - now)) if room.replacement_until is not None else None,
+            "replacement_expired": room.replacement_expired,
+            "route_available": self.planner is None or plan is not None,
+            "fare_mode": "individual" if plan else "equal_share",
+            "shared_plan": plan.to_dict() if plan else None,
+            "common_pickup": {"lat":self.riders.get(ids[0]).pickup_lat,"lon":self.riders.get(ids[0]).pickup_lon} if plan else None,
+            "individual_fares": [{"rider_id":r,"amount":a} for r,a in payments] if payments else None,
+            "plan_version": key,
             "room_id": room_id,
             "exact_share": exact_share,
             "vehicle_type": room.vehicle_type,
@@ -262,13 +371,35 @@ class RideService:
             "ride_id": ride.ride_id if ride else None,
         }
 
-    def vote_continue(self, rider_id, now=None):
+    @synchronized
+    def vote_continue(self, rider_id, now=None, plan_version=None, decision="continue"):
         """A rider says "continue with this group". When every member has said it, the room closes."""
         room = self.room_of(rider_id)
         if room is None:
             raise KeyError(f"Rider {rider_id} is not in a room")
         if not room.closed:
-            self.room_status(room.room_id, now)   # keeps the timer up to date first
+            self.room_status(room.room_id, now)
+            self._ensure_plan(room)
+            if plan_version is not None and plan_version != self._group_key(room):
+                raise ValueError("Route plan changed; refresh and approve again")
+            if decision == "replace":
+                if not room.last_cancellation or room.is_full():
+                    raise ValueError("Replacement search is not available")
+                if room.replacement_until is None:
+                    room.replacement_until = (time.time() if now is None else now) + REPLACEMENT_SECONDS
+                    room.replacement_expired = False
+                    room.cancellation_revision += 1
+                    for rid in room.rider_ids():
+                        if self.votes.contains(rid): self.votes.remove(rid)
+                return self.room_status(room.room_id, now)
+            if decision != "continue": raise ValueError("Invalid decision")
+            if room.replacement_until is not None:
+                room.replacement_until = None
+                room.cancellation_revision += 1
+                for rid in room.rider_ids():
+                    if self.votes.contains(rid): self.votes.remove(rid)
+                # The first continue vote ends the search but does not approve a changed version.
+                return self.room_status(room.room_id, now)
             self.votes.put(rider_id, self._group_key(room))
             key = self._group_key(room)
             everyone = True
@@ -298,6 +429,11 @@ class RideService:
 
     def _make_ride(self, room, driver, status):
         max_km, first, pickup, drop = self._ride_facts(room)
+        plan = room.shared_plan
+        if plan is not None:
+            max_km = plan.geometry.distance_m / 1000
+            far = self.riders.get(plan.order[-1][0])
+            drop = {"name":far.drop_name or "Drop","lat":far.drop_lat,"lon":far.drop_lon}
         self.ride_counter += 1
         ride_id = f"ride_{self.ride_counter}"
         num_riders = len(room.members)
@@ -305,11 +441,16 @@ class RideService:
         otp = self.otp_service.generate(ride_id) if status == "confirmed" else None
         rider_ids = [m[0].id for m in room.members]
         ride = Ride(ride_id, room.room_id, room.vehicle_type, driver.id, rider_ids, max_km, share, otp)
+        ride.shared_plan = plan
+        if plan is not None:
+            ride.quoted_payments, ride.fare_breakdown = segment_payments(room.vehicle_type, [l.distance_m for l in plan.geometry.legs], plan.order)
         ride.status = status
         ride.driver_name = driver.name
         ride.pickup = pickup
         ride.drop = drop
         ride.riders = [{"rider_id": m[0].id, "name": m[0].name} for m in room.members]
+        if plan is not None:
+            ride.drop_stops = [{"rider_ids":list(group), "name":self.riders.get(group[0]).drop_name or "Drop", "lat":self.riders.get(group[0]).drop_lat, "lon":self.riders.get(group[0]).drop_lon} for group in plan.order]
         return ride
 
     def _store_ride(self, ride):
@@ -333,6 +474,7 @@ class RideService:
                 out.append(did)
         return out
 
+    @synchronized
     def request_driver(self, room_id, now=None):
         """Called again and again while the riders wait. Returns the Ride once a driver accepted,
         otherwise None (see ride_for_room(...).status == "offered" to know if someone is deciding)."""
@@ -348,6 +490,9 @@ class RideService:
         if ride is not None:
             return ride if ride.status != "offered" else None
 
+        if not room.members or (self.planner is not None and not room.closed):
+            return None
+        self._ensure_plan(room)
         first = self.riders.get(room.members[0][0].id)
         spot_id = room.members[0][1].pickup_spot or "campus"
         driver = self.dispatcher.find_driver(
@@ -362,6 +507,7 @@ class RideService:
         self._store_ride(ride)
         return None
 
+    @synchronized
     def driver_accept(self, ride_id, driver_id, now=None):
         ride = self._ride_of_driver(ride_id, driver_id)
         now = time.time() if now is None else now
@@ -373,6 +519,7 @@ class RideService:
         ride.status = "confirmed"
         return ride
 
+    @synchronized
     def driver_reject(self, ride_id, driver_id, now=None):
         ride = self._ride_of_driver(ride_id, driver_id)
         if ride.status != "offered":
@@ -387,12 +534,13 @@ class RideService:
             raise ValueError("This ride belongs to another driver")
         return ride
 
+    @synchronized
     def ride_of_driver(self, driver_id, now=None):
         """The ride a driver is dealing with right now (offered, accepted or on the road), or None."""
         now = time.time() if now is None else now
         for ride_id in self.rides.keys():
             ride = self.rides.get(ride_id)
-            if ride.driver_id != driver_id or ride.status == "completed":
+            if ride.driver_id != driver_id or ride.status in ("completed", "cancelled"):
                 continue
             if ride.status == "offered" and now - ride.offered_at >= OFFER_SECONDS:
                 self._drop_offer(ride, declined_by=driver_id, now=now)
@@ -400,6 +548,7 @@ class RideService:
             return ride
         return None
 
+    @synchronized
     def confirm_ride(self, room_id):
         """Gives the room a driver straight away, with no accept step (the old behaviour)."""
         if not self.rooms_by_id.contains(room_id):
@@ -409,6 +558,9 @@ class RideService:
         if self.ride_of_room.contains(room_id):
             raise ValueError(f"Room {room_id} already has a ride")
 
+        if not room.members or (self.planner is not None and not room.closed):
+            return None
+        self._ensure_plan(room)
         first = self.riders.get(room.members[0][0].id)
         spot_id = room.members[0][1].pickup_spot or "campus"
         driver = self.dispatcher.find_driver(spot_id, first.pickup_lat, first.pickup_lon, room.vehicle_type)
@@ -420,6 +572,7 @@ class RideService:
         self._store_ride(ride)
         return ride
 
+    @synchronized
     def start_ride(self, ride_id, otp):
         if not self.rides.contains(ride_id):
             raise KeyError(f"Ride {ride_id} unknown")
@@ -431,17 +584,38 @@ class RideService:
         if not self.otp_service.verify(ride_id, otp):
             return False
 
+        ride.otp = None
         ride.status = "in_progress"
         return True
 
+    @synchronized
+    def drop_riders(self, ride_id, driver_id, stop_index):
+        ride = self._ride_of_driver(ride_id, driver_id)
+        if ride.shared_plan is None or ride.status != "in_progress":
+            raise ValueError("No active shared route")
+        if type(stop_index) is not int or stop_index < 0 or stop_index >= len(ride.shared_plan.order):
+            raise ValueError("Invalid stop index")
+        if stop_index < ride.drop_cursor:
+            return ride  # retry of an already recorded stop
+        if stop_index != ride.drop_cursor:
+            raise ValueError("Drop stops must be completed in order")
+        ride.dropped_riders.extend(ride.shared_plan.order[stop_index])
+        ride.drop_cursor += 1
+        return ride
+
+    @synchronized
     def complete_ride(self, ride_id):
         if not self.rides.contains(ride_id):
             raise KeyError(f"Ride {ride_id} unknown")
 
         ride = self.rides.get(ride_id)
+        if ride.status == "completed":
+            return ride.payments
         if ride.status != "in_progress":
             raise ValueError(f"Ride {ride_id} status is {ride.status}, expected in_progress")
 
+        if ride.shared_plan is not None and ride.drop_cursor != len(ride.shared_plan.order):
+            raise ValueError("Complete all drop stops first")
         ride.status = "completed"
 
         # Release driver
@@ -457,9 +631,26 @@ class RideService:
             if record:
                 self.room_manager.remove(rider_id, record.request)
 
-        ride.payments = split_payment(ride.vehicle_type, ride.km, ride.rider_ids)
+        if self.rooms_by_id.contains(ride.room_id):
+            self.rooms_by_id.remove(ride.room_id)
+        if self.full_since.contains(ride.room_id): self.full_since.remove(ride.room_id)
+        for rid in ride.rider_ids:
+            if self.votes.contains(rid): self.votes.remove(rid)
+        ride.payments = ride.quoted_payments if ride.shared_plan is not None else split_payment(ride.vehicle_type, ride.km, ride.rider_ids)
+        for rider_id in ride.rider_ids:
+            if self.passenger_routes.contains(rider_id): self.passenger_routes.remove(rider_id)
+        common = {"id": ride.ride_id, "vehicle_type": ride.vehicle_type,
+                  "pickup": (ride.pickup or {}).get("name"), "drop": (ride.drop or {}).get("name"),
+                  "completed_at": now_iso(), "riders": len(ride.rider_ids)}
+        for rid, amount in ride.payments:
+            record = self.riders.get(rid)
+            self.history.record("rider", self.identity(rid), common | {"fare": amount,
+                                "drop": record.drop_name or common["drop"]})
+        self.history.record("driver", ride.driver_id, common | {"fare": round(sum(a for _, a in ride.payments), 2)})
+        if self.ride_of_room.contains(ride.room_id): self.ride_of_room.remove(ride.room_id)
         return ride.payments
 
+    @synchronized
     def submit_review(self, ride_id, reviewer_id, target_id, stars):
         """A rider rates the driver or one co-passenger after the ride.
         Returns {"role": "driver" | "rider", "target_identity", "reviewer_identity", "score", "count"}."""

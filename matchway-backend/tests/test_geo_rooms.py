@@ -1,3 +1,4 @@
+from conftest import auth_headers
 import os
 os.environ["MATCHWAY_STORAGE"] = "memory"
 import pytest
@@ -97,7 +98,7 @@ def book(i, lat, lon, drop_lat=DROP_LAT, drop_lon=DROP_LON, vehicle="cab", dname
         "route": [f"from{i}", dname],
         "pickup_lat": lat, "pickup_lon": lon, "km": 5.0,
         "pickup_name": f"from{i}", "drop_lat": drop_lat, "drop_lon": drop_lon, "drop_name": dname,
-    })
+    }, headers=auth_headers({'rider': {'id': f'r{i}', 'name': f'N{i}', 'gender': 'male', 'preference': 'mix'}, 'request': {'id': f'q{i}', 'rider_id': f'r{i}', 'flow': 'campus_to_destination', 'destination': dname, 'vehicle_type': vehicle, 'time_window_start': 600, 'time_window_end': 660}, 'route': [f'from{i}', dname], 'pickup_lat': lat, 'pickup_lon': lon, 'km': 5.0, 'pickup_name': f'from{i}', 'drop_lat': drop_lat, 'drop_lon': drop_lon, 'drop_name': dname}['rider']['id']))
 
 
 def test_api_riders_with_different_coordinates_get_matched():
@@ -105,7 +106,7 @@ def test_api_riders_with_different_coordinates_get_matched():
     b = book(2, north(12), LON, DROP_LAT + 0.0002, DROP_LON, dname="Mall B").json()
     assert a["room_id"] == b["room_id"]
     assert b["matches"] == ["r1"]
-    assert len(client.get(f"/rooms/{a['room_id']}").json()["members"]) == 2
+    assert len(client.get(f"/rooms/{a['room_id']}", headers=auth_headers('r1')).json()["members"]) == 2
 
 
 def test_api_people_nearby_counts_by_tier():
@@ -115,14 +116,14 @@ def test_api_people_nearby_counts_by_tier():
     book(4, north(40), LON)       # 40 m
     book(5, north(500), LON)      # far away: not counted
     book(6, north(3), LON, vehicle="auto")   # other vehicle: not counted
-    tiers = client.get("/riders/r1/nearby").json()["tiers"]
+    tiers = client.get("/riders/r1/nearby", headers=auth_headers(state.current.rides.identity('/riders/r1/nearby'.split('/')[2]))).json()["tiers"]
     assert tiers == [{"radius_m": 10, "count": 1}, {"radius_m": 20, "count": 2}, {"radius_m": 50, "count": 3}]
 
 
 def test_api_nearby_forgets_cancelled_riders_and_unknown_rider_is_404():
     book(1, LAT, LON)
     book(2, north(5), LON)
-    assert client.get("/riders/r1/nearby").json()["tiers"][0]["count"] == 1
-    client.post("/rides/cancel", json={"rider_id": "r2"})
-    assert client.get("/riders/r1/nearby").json()["tiers"][0]["count"] == 0
-    assert client.get("/riders/nobody/nearby").status_code == 404
+    assert client.get("/riders/r1/nearby", headers=auth_headers(state.current.rides.identity('/riders/r1/nearby'.split('/')[2]))).json()["tiers"][0]["count"] == 1
+    client.post("/rides/cancel", json={"rider_id": "r2"}, headers=auth_headers(state.current.rides.identity('r2')))
+    assert client.get("/riders/r1/nearby", headers=auth_headers(state.current.rides.identity('/riders/r1/nearby'.split('/')[2]))).json()["tiers"][0]["count"] == 0
+    assert client.get("/riders/nobody/nearby", headers=auth_headers(state.current.rides.identity('/riders/nobody/nearby'.split('/')[2]))).status_code == 404

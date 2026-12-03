@@ -2,7 +2,7 @@
 // route between them, and a card at the bottom. Before the ride starts the card shows the driver
 // and the 4-digit OTP to tell him; after he starts the ride it shows the trip is on.
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, StatusBar, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, ActivityIndicator, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import { api } from '../../api';
 import { C } from '../../theme';
 import OlaMap from '../../components/OlaMap';
@@ -10,22 +10,24 @@ import OlaMap from '../../components/OlaMap';
 const FIT_PAD = { top: 90, bottom: 380, left: 40, right: 40 };
 const rupee = (n) => `₹${Number(n).toFixed(Number.isInteger(Number(n)) ? 0 : 2)}`;
 
-export default function RideTripScreen({ ride, trip, started }) {
+export default function RideTripScreen({ ride, trip, started, onCancel, busy }) {
   const [route, setRoute] = useState(null);
 
+  const legs = ride.shared_plan?.geometry?.legs;
   // the line from pickup to drop
   useEffect(() => {
+    if (legs?.length) return;
     let alive = true;
     const { pickup, drop } = trip;
     api.get('/maps/route', {
       params: { origin_lat: pickup.lat, origin_lon: pickup.lon, dest_lat: drop.lat, dest_lon: drop.lon },
     }).then((res) => {
-      if (alive) setRoute(res.data.points && res.data.points.length > 1 ? res.data.points : [[pickup.lat, pickup.lon], [drop.lat, drop.lon]]);
+      if (alive) setRoute(res.data.points?.length > 1 ? res.data.points : null);
     }).catch(() => {
-      if (alive) setRoute([[pickup.lat, pickup.lon], [drop.lat, drop.lon]]);
+      if (alive) setRoute(null);
     });
     return () => { alive = false; };
-  }, [trip]);
+  }, [trip, !!legs?.length]);
 
   return (
     <View style={s.screen}>
@@ -34,11 +36,13 @@ export default function RideTripScreen({ ride, trip, started }) {
         pickup={trip.pickup}
         drop={trip.drop}
         route={route}
+        routeLegs={legs}
+        dropStops={ride.drop_stops}
         fitPad={FIT_PAD}
         style={StyleSheet.absoluteFillObject}
       />
 
-      <View style={s.sheet}>
+      <ScrollView style={s.sheet} contentContainerStyle={{paddingBottom:28}}>
         <Text style={s.title}>{started ? 'Ride in progress' : 'Driver is on the way'}</Text>
 
         <View style={s.place}>
@@ -51,6 +55,7 @@ export default function RideTripScreen({ ride, trip, started }) {
           <Text style={s.placeName} numberOfLines={1}>{trip.drop.name}</Text>
         </View>
 
+        {ride.drop_stops?.map((stop, i) => <Text key={i} style={s.mute}>{i+1}. {stop.name} {i < ride.drop_cursor ? "(reached)" : i === ride.drop_cursor ? "(next)" : "(upcoming)"}</Text>)}
         <View style={s.row}>
           <View style={{ flex: 1 }}>
             <Text style={s.mute}>Driver</Text>
@@ -63,7 +68,7 @@ export default function RideTripScreen({ ride, trip, started }) {
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={s.mute}>Your fare</Text>
-            <Text style={s.fare}>{rupee(ride.exact_share)}</Text>
+            <Text style={s.fare}>{rupee(ride.your_fare ?? ride.exact_share)}</Text>
           </View>
         </View>
 
@@ -71,6 +76,7 @@ export default function RideTripScreen({ ride, trip, started }) {
           <View style={s.otpBox}>
             <Text style={s.mute}>Tell this OTP to the driver when he arrives</Text>
             <Text style={s.otp}>{ride.otp}</Text>
+            <TouchableOpacity disabled={busy} onPress={() => Alert.alert("Cancel ride?", "The driver will be released and remaining passengers must approve a new fare.", [{text:"Keep ride"}, {text:"Cancel ride", onPress:onCancel}])}><Text style={s.mute}>Cancel ride</Text></TouchableOpacity>
           </View>
         ) : (
           <View style={s.otpBox}>
@@ -78,7 +84,7 @@ export default function RideTripScreen({ ride, trip, started }) {
             <Text style={[s.mute, { marginTop: 8 }]}>The trip ends when the driver reaches your drop</Text>
           </View>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -86,7 +92,7 @@ export default function RideTripScreen({ ride, trip, started }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   sheet: {
-    position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.card,
+    position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: "65%", backgroundColor: C.card,
     borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: C.line,
     paddingHorizontal: 20, paddingTop: 18, paddingBottom: 28,
   },

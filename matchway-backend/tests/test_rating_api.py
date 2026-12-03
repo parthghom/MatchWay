@@ -36,26 +36,27 @@ def _book(rider_id, user_id, headers=None):
         "route": ["Gate", "Mall"], "pickup_lat": 12.97, "pickup_lon": 77.59, "km": 5.0,
         "pickup_name": "Gate", "drop_lat": 12.99, "drop_lon": 77.61, "drop_name": "Mall",
         "user_id": user_id,
-    }).json()
+    }, headers=headers or {"userA": RIDER_A, "userB": RIDER_B}[user_id]).json()
 
 
 def _finished_ride():
+    state.current.profiles.upsert_profile("driverD", {"role": "driver", "status": "approved"})
     client.post("/drivers", json={"id": "driverD", "name": "Dev", "vehicle_type": "cab",
-                                  "latitude": 12.97, "longitude": 77.59})
+                                  "latitude": 12.97, "longitude": 77.59}, headers=DRIVER)
     room = _book("r1", "userA")["room_id"]
     assert _book("r2", "userB")["room_id"] == room
-    client.post("/rides/confirm", json={"room_id": room})
+    client.post("/rides/confirm", json={"room_id": room}, headers=RIDER_A)
     ride = state.current.rides.ride_for_room(room)
-    client.post("/rides/driver/accept", json={"ride_id": ride.ride_id, "driver_id": "driverD"})
-    otp = client.post("/rides/confirm", json={"room_id": room}).json()["otp"]
-    client.post("/rides/start", json={"ride_id": ride.ride_id, "otp": otp})
-    client.post("/rides/complete", json={"ride_id": ride.ride_id})
+    client.post("/rides/driver/accept", json={"ride_id": ride.ride_id, "driver_id": "driverD"}, headers=DRIVER)
+    otp = client.post("/rides/confirm", json={"room_id": room}, headers=RIDER_A).json()["otp"]
+    client.post("/rides/start", json={"ride_id": ride.ride_id, "otp": otp}, headers=DRIVER)
+    client.post("/rides/complete", json={"ride_id": ride.ride_id}, headers=DRIVER)
     return ride.ride_id
 
 
 def test_ride_status_lists_the_riders_and_the_driver_rating():
     ride_id = _finished_ride()
-    data = client.get(f"/rides/{ride_id}").json()
+    data = client.get(f"/rides/{ride_id}", headers=RIDER_A).json()
     assert [r["rider_id"] for r in data["riders"]] == ["r1", "r2"]
     assert data["driver_rating"] == {"score": 3.0, "count": 0}
 

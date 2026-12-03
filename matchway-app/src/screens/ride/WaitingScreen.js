@@ -40,6 +40,7 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
   const [nearby, setNearby] = useState(null);     // [{ radius_m: 10, count }, { radius_m: 20, ... }, { radius_m: 50, ... }]
   const [confirming, setConfirming] = useState(false);   // the "Cancel this ride?" sheet
   const pulse = useRef(new Animated.Value(0)).current;
+  const [connectionError, setConnectionError] = useState(false);
   const [room, setRoom] = useState(null);     // group status from the server
   const [token, setToken] = useState('');
   const [voting, setVoting] = useState(false);
@@ -50,9 +51,10 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
   // The fare shown is live: with 2 or more riders in the room it is the server's exact share
   // (full fare / riders), so everybody already in the room sees it change when someone joins.
   // Alone, we still show the range we got when booking.
-  const liveShare = room && room.members.length >= 2 && typeof room.exact_share === 'number'
-    ? room.exact_share : null;
-  const fareText = liveShare !== null
+  const personalFare = room?.individual_fares?.find((f) => f.rider_id === riderId)?.amount;
+  const liveShare = room?.fare_mode === 'individual' ? (personalFare ?? null)
+    : room && room.members.length >= 2 && typeof room.exact_share === 'number' ? room.exact_share : null;
+  const fareText = room?.route_available === false ? "Unavailable" : liveShare !== null
     ? rupee(liveShare)
     : (Math.round(fareLow) === Math.round(fareHigh) ? rupee(fareHigh) : `${rupee(fareLow)} – ${rupee(fareHigh)}`);
 
@@ -78,13 +80,14 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
       try {
         const res = await api.get(`/rooms/${roomId}`);
         if (!alive) return;
+        setConnectionError(false);
         setRoom(res.data);
         if (res.data.ready && !readyDone.current) {
           readyDone.current = true;
           onReady(res.data);
         }
       } catch (e) {
-        // keep the last status if the network blinks
+        if (alive) setConnectionError(true);
       }
     }
     load();
@@ -92,10 +95,11 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
     return () => { alive = false; clearInterval(t); };
   }, [roomId, onReady]);
 
-  async function vote() {
+  async function vote(decision = "continue") {
+    if (!room || connectionError || room.route_available === false) return;
     setVoting(true);
     try {
-      const res = await api.post('/rooms/continue', { rider_id: riderId });
+      const res = await api.post('/rooms/continue', { rider_id: riderId, plan_version: room?.plan_version, decision: typeof decision === "string" ? decision : "continue" });
       setRoom(res.data);
       if (res.data.ready && !readyDone.current) { readyDone.current = true; onReady(res.data); }
     } catch (e) {
@@ -198,6 +202,16 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
 
   return (
     <View style={s.screen}>
+      {connectionError && <Text style={{color:C.yellow}}>Connection lost. Retrying; fare approval paused.</Text>}
+      {room?.cancellation && !room.ready ? (
+        <View style={{ padding: 16 }}>
+          <Text style={{ color: C.text }}>A passenger cancelled. Wait for another match or approve the updated fare before continuing.</Text>
+          {room.replacement_seconds_left != null && <Text style={{color:C.text}}>Searching for replacement: {room.replacement_seconds_left}s</Text>}
+          {room.replacement_expired && <Text style={{color:C.text}}>Search timed out. Approve the current fare or search again.</Text>}
+          {room.members.length < room.capacity && <TouchableOpacity disabled={voting} onPress={() => vote("replace")}><Text style={{color:C.yellow, paddingVertical:12}}>Find replacement</Text></TouchableOpacity>}
+          {room.route_available === false && <Text>Updated road route unavailable. Please wait.</Text>}
+        </View>
+      ) : null}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
       <View style={s.hero}>
         <View style={s.pulseBox}>

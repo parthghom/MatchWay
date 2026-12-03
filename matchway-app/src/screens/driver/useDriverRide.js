@@ -38,8 +38,9 @@ export function useDriverRide({ driverId, name, vehicleType, coords }) {
     try {
       const res = await api.get(`/drivers/${driverId}/ride`);
       setRide(res.data || null);
+      setError('');
     } catch (e) {
-      // keep what we have if the network blinks
+      setError('Connection lost. Retrying ride status…');
     }
   }, [driverId]);
 
@@ -54,6 +55,7 @@ export function useDriverRide({ driverId, name, vehicleType, coords }) {
   const rideId = ride ? ride.ride_id : null;
   useEffect(() => {
     if (status !== 'confirmed' && status !== 'in_progress') { setRoute(null); return undefined; }
+    if (status === 'in_progress' && ride.shared_plan) { setRoute(null); return undefined; }
     const c = coordsRef.current;
     const target = status === 'confirmed' ? ride.pickup : ride.drop;
     if (!c || !target) return undefined;
@@ -61,10 +63,10 @@ export function useDriverRide({ driverId, name, vehicleType, coords }) {
     api.get('/maps/route', {
       params: { origin_lat: c.lat, origin_lon: c.lon, dest_lat: target.lat, dest_lon: target.lon },
     }).then((res) => {
-      if (alive) setRoute(res.data.points && res.data.points.length > 1 ? res.data.points : [[c.lat, c.lon], [target.lat, target.lon]]);
+      if (alive) setRoute(res.data.points?.length > 1 ? res.data.points : null);
     }).catch(() => {
       // no route service: a straight line so the driver still sees where to go
-      if (alive) setRoute([[c.lat, c.lon], [target.lat, target.lon]]);
+      if (alive) setRoute(null);
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,6 +94,11 @@ export function useDriverRide({ driverId, name, vehicleType, coords }) {
   });
 
   const complete = () => act(async () => {
+    if (ride.shared_plan && ride.drop_cursor < ride.drop_stops.length) {
+      await api.post('/rides/drop-stop', {ride_id: ride.ride_id, stop_index: ride.drop_cursor});
+      await load();
+      return;
+    }
     const res = await api.post('/rides/complete', { ride_id: ride.ride_id });
     const total = Math.round((res.data.payments || []).reduce((sum, p) => sum + p.amount, 0) * 100) / 100;
     setEarned(total);

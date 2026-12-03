@@ -136,7 +136,7 @@ export default function DriverRideCard({ top, ride, busy, error, earned, onDismi
       <Place kind="drop" name={ride.drop ? ride.drop.name : 'Drop'} />
       {fareLine}
       {!!error && <Text style={s.error}>{error}</Text>}
-      <Button title="Reached drop, end ride" onPress={onComplete} loading={busy} />
+      <Button title={ride.shared_plan && ride.drop_cursor < ride.drop_stops.length ? `Reached stop ${ride.drop_cursor + 1}: ${ride.drop_stops[ride.drop_cursor].name}` : "End ride"} onPress={onComplete} loading={busy} />
     </View>
   );
 }

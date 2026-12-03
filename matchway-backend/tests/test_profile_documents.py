@@ -36,9 +36,9 @@ def test_onboarding_helpers():
 
 @pytest.fixture(autouse=True)
 def setup_test(monkeypatch):
-    state.reset(repo=MemoryProfileRepository())
+    state.reset()
     state.current.profiles = MemoryProfileRepository()
-    monkeypatch.delenv("DEMO_AUTO_APPROVE", raising=False)
+    monkeypatch.setenv("DEMO_AUTO_APPROVE", "false")
 
     def fake_verifier(token):
         if token == "student-token":
@@ -50,7 +50,7 @@ def setup_test(monkeypatch):
         else:
             raise Exception("Invalid token")
 
-    auth.verifier = fake_verifier
+    monkeypatch.setattr(auth, "verifier", fake_verifier)
 
 def get_img_b64():
     return base64.b64encode(b"\xff\xd8\xff\xe0" + b"0" * 20).decode()
@@ -175,7 +175,7 @@ def test_driver_vehicle_flow():
 
     # Upload personal docs first
     for doc in ["aadhaar", "pan", "licence"]:
-        num = None if doc == "aadhaar" else ("PAN12345F" if doc == "pan" else "MH12 20190001234")
+        num = None if doc == "aadhaar" else ("ABCDE1234F" if doc == "pan" else "MH12 20190001234")
         client.post("/profile/document",
                     json={"doc_type": doc, "image_base64": get_img_b64(), "doc_number": num},
                     headers=headers)
@@ -226,7 +226,7 @@ def test_vehicle_plate_collision():
         "full_name": "Driver One", "phone": "9876543210", "gender": "male", "date_of_birth": "1990-01-01"
     }, headers=headers1)
     for doc in ["aadhaar", "pan", "licence"]:
-        num = None if doc == "aadhaar" else ("PAN12345F" if doc == "pan" else "MH12 20190001234")
+        num = None if doc == "aadhaar" else ("ABCDE1234F" if doc == "pan" else "MH12 20190001234")
         client.post("/profile/document",
                     json={"doc_type": doc, "image_base64": get_img_b64(), "doc_number": num},
                     headers=headers1)
@@ -240,7 +240,7 @@ def test_vehicle_plate_collision():
         "full_name": "Driver Two", "phone": "9876543210", "gender": "male", "date_of_birth": "1990-01-01"
     }, headers=headers2)
     for doc in ["aadhaar", "pan", "licence"]:
-        num = None if doc == "aadhaar" else ("PAN12345F" if doc == "pan" else "MH12 20190001234")
+        num = None if doc == "aadhaar" else ("ABCDE1234F" if doc == "pan" else "MH12 20190001234")
         client.post("/profile/document",
                     json={"doc_type": doc, "image_base64": get_img_b64(), "doc_number": num},
                     headers=headers2)

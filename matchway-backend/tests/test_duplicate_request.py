@@ -1,3 +1,5 @@
+from app import state
+from conftest import auth_headers
 from fastapi.testclient import TestClient
 from app.main import app
 from app.state import current, reset
@@ -87,9 +89,9 @@ def test_api_duplicate_request_returns_400():
     }
 
     # First request
-    resp1 = client.post("/rides/request", json=payload)
+    resp1 = client.post("/rides/request", json=payload, headers=auth_headers(payload.get('user_id') or payload['rider']['id']))
     assert resp1.status_code == 200
 
     # Second request with same rider_id
-    resp2 = client.post("/rides/request", json=payload)
+    resp2 = client.post("/rides/request", json=payload, headers=auth_headers(payload.get('user_id') or payload['rider']['id']))
     assert resp2.status_code == 400

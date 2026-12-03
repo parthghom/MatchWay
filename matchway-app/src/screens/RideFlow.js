@@ -4,6 +4,7 @@ import {
   StyleSheet, Alert, StatusBar, ActivityIndicator,
 } from 'react-native';
 import { api } from '../api';
+import NotificationInbox from '../components/NotificationInbox';
 import WaitingScreen from './ride/WaitingScreen';
 import DriverSearchScreen from './ride/DriverSearchScreen';
 import MainTabs from './ride/MainTabs';
@@ -51,9 +52,12 @@ function Field({ label, ...props }) {
   );
 }
 
-export default function RideFlow({ profile, email, onSignOut }) {
+function RideFlowContent({ profile, email, onSignOut }) {
   const [step, setStep] = useState('request');
   const [busy, setBusy] = useState(false);
+  const [recovering, setRecovering] = useState(true);
+  const [recoveryError, setRecoveryError] = useState(false);
+  const [retryRecovery, setRetryRecovery] = useState(0);
 
   // name and gender come from the profile made during sign-up
   const name = profile?.profile?.full_name || 'Rider';
@@ -68,6 +72,23 @@ export default function RideFlow({ profile, email, onSignOut }) {
   const [payments, setPayments] = useState([]);
   const [historyId, setHistoryId] = useState('');   // this ride's entry in the history list
   const finishedRide = useRef('');                  // the ride already saved to history (polls can overlap)
+
+  useEffect(() => {
+    let alive = true;
+    setRecovering(true); setRecoveryError(false);
+    api.get('/me/active-booking').then(({data}) => {
+      if (!alive) return;
+      if (data) {
+        const room = data.room;
+        const fare = room.individual_fares?.find(f=>f.rider_id===data.rider_id)?.amount ?? room.exact_share;
+        setRiderId(data.rider_id); setVehicle(data.vehicle); setTrip(data.trip);
+        setResult({...room, fare_low:fare, fare_high:fare, riders:room.members.length});
+        setRide(data.ride); setStarted(data.ride?.status === 'in_progress');
+        setStep(data.ride ? 'ride' : room.ready ? 'finding' : 'matched');
+      }
+    }).catch(()=>{if(alive) setRecoveryError(true);}).finally(()=>{if(alive) setRecovering(false);});
+    return ()=>{alive=false;};
+  }, [profile?.user_id, retryRecovery]);
 
   async function run(fn) {
     setBusy(true);
@@ -93,7 +114,7 @@ export default function RideFlow({ profile, email, onSignOut }) {
     });
     setVehicle(vehicleType); setTrip({ pickup: from, drop, km });
     // a bike has one seat: straight to the driver search. Auto and cab look for peers first.
-    setRiderId(id); setResult({ ...res.data, riders: 1 }); setStep(vehicleType === 'bike' ? 'finding' : 'matched');
+    setRiderId(id); setResult({ ...res.data, riders: 1 }); setStep('matched');
   });
 
   // a driver was found (called by the driver-search screen)
@@ -102,11 +123,14 @@ export default function RideFlow({ profile, email, onSignOut }) {
   }, []);
   // the group is final: nobody else can join, so show one exact price (full fare / riders)
   const groupReady = useCallback((room) => {
-    if (room && typeof room.exact_share === 'number') {
-      setResult((r) => (r ? { ...r, fare_low: room.exact_share, fare_high: room.exact_share, riders: room.members.length } : r));
+    const fare = room?.fare_mode === 'individual' ? room.individual_fares?.find((f) => f.rider_id === riderId)?.amount : room?.exact_share;
+    if (typeof fare === 'number') {
+      setResult((r) => (r ? { ...r, fare_low: fare, fare_high: fare, riders: room.members.length } : r));
     }
     setStep('finding');
-  }, []);
+  }, [riderId]);
+
+  const reopenRoom = useCallback(() => setStep("matched"), []);
 
   const cancelRide = () => run(async () => {
     await api.post('/rides/cancel', { rider_id: riderId });
@@ -122,6 +146,14 @@ export default function RideFlow({ profile, email, onSignOut }) {
       try {
         const res = await api.get(`/rides/${ride.ride_id}`);
         if (!alive) return;
+        if (res.data.status === 'cancelled') {
+          if (res.data.replacement_room_id) {
+            setResult(r => ({...r, room_id: res.data.replacement_room_id}));
+            setRide(null); setStarted(false); setStep('matched');
+          } else reset();
+          return;
+        }
+        setRide(previous => ({...previous, ...res.data}));
         setStarted(res.data.status === 'in_progress');
         if (res.data.status === 'completed' && finishedRide.current !== ride.ride_id) {
           finishedRide.current = ride.ride_id;
@@ -146,12 +178,14 @@ export default function RideFlow({ profile, email, onSignOut }) {
     load();
     const t = setInterval(load, 3000);
     return () => { alive = false; clearInterval(t); };
-  }, [step, ride, riderId, trip, vehicle]);
+  }, [step, ride?.ride_id, riderId, trip, vehicle]);
 
   function reset() {
     setStep('request'); setResult(null); setRide(null); setTrip(null);
     setPayments([]); setHistoryId(''); setStarted(false); finishedRide.current = '';
   }
+
+  if (recovering || recoveryError) return <View style={{flex:1,justifyContent:'center',padding:24,backgroundColor:C.bg}}>{recovering ? <ActivityIndicator color={C.yellow}/> : <><Text style={{color:C.text}}>Could not check your active booking. Reconnect before booking again.</Text><Btn title="Retry" onPress={()=>setRetryRecovery(n=>n+1)}/></>}</View>;
 
   if (step === 'request') {
     return (
@@ -181,6 +215,7 @@ export default function RideFlow({ profile, email, onSignOut }) {
           busy={busy}
           onCancel={cancelRide}
           onFound={driverFound}
+          onReopen={reopenRoom}
         />
       </>
     );
@@ -207,7 +242,7 @@ export default function RideFlow({ profile, email, onSignOut }) {
   }
 
   if (step === 'ride' && ride && trip) {
-    return <RideTripScreen ride={ride} trip={trip} started={started} />;
+    return <RideTripScreen ride={ride} trip={trip} started={started} onCancel={cancelRide} busy={busy} />;
   }
 
   return (
@@ -230,6 +265,10 @@ export default function RideFlow({ profile, email, onSignOut }) {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+export default function RideFlow(props) {
+  return <View style={{flex:1,backgroundColor:C.bg,paddingTop:StatusBar.currentHeight || 0}}><NotificationInbox key={props.profile?.user_id}/><View style={{flex:1}}><RideFlowContent {...props}/></View></View>;
 }
 
 const s = StyleSheet.create({

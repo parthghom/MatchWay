@@ -10,8 +10,9 @@ import { TargetIcon, ProfileIcon } from '../../components/icons';
 import { RatingPill } from '../../components/RatingCard';
 import { useDriverRide } from './useDriverRide';
 import DriverRideCard from './DriverRideCard';
+import NotificationInbox from '../../components/NotificationInbox';
 
-const HEADER_H = 100;
+const HEADER_H = 132;
 export const VEHICLE_ICON = { bike: '🏍️', auto: '🛺', cab: '🚕' };
 
 export default function DriverHome({ vehicleType, driverId, driverName, onProfile, visible = true }) {
@@ -29,6 +30,8 @@ export default function DriverHome({ vehicleType, driverId, driverName, onProfil
         user={user}
         userIcon={VEHICLE_ICON[vehicleType]}
         route={trip.route}
+        routeLegs={trip.ride?.status === "in_progress" ? trip.ride.shared_plan?.geometry?.legs : null}
+        dropStops={trip.ride?.drop_stops}
         pickup={trip.ride && trip.ride.status !== 'in_progress' ? trip.ride.pickup : null}
         drop={trip.ride && trip.ride.status !== 'confirmed' ? trip.ride.drop : null}
         visible={visible}
@@ -66,6 +69,7 @@ export default function DriverHome({ vehicleType, driverId, driverName, onProfil
             </TouchableOpacity>
           </View>
         </View>
+        <NotificationInbox key={driverId}/>
       </View>
 
       <DriverRideCard

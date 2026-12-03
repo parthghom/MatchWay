@@ -1,3 +1,6 @@
+import os
+from app.storage.notifications import NotificationInbox
+from app.services.shared_routing import SharedPlanner, OlaRoadProvider
 from app.engine.driver_dispatch import DriverDispatcher
 from app.engine.ride_service import RideService
 from app.engine.virtual_spots import VirtualSpotService
@@ -11,9 +14,16 @@ from app.storage.profile_repo import get_profile_repository
 class AppState:
     def __init__(self, repo=None):
         self.repo = get_repository(repo)
+        self.notifications = NotificationInbox(":memory:" if os.getenv("MATCHWAY_STORAGE") == "memory" else os.getenv("MATCHWAY_NOTIFICATION_DB", "notifications.sqlite3"))
+        self.transactional = None
+        if hasattr(self.repo, "client") and self.repo.__class__.__name__ == "SupabaseRepository":
+            from app.storage.transactional import TransactionalStore, SupabaseInbox
+            self.transactional = TransactionalStore(self.repo.client)
+            self.notifications = SupabaseInbox(self.repo.client)
         self.profiles = get_profile_repository()
         self.dispatcher = DriverDispatcher()
-        self.rides = RideService(self.dispatcher)
+        self.rides = RideService(self.dispatcher, planner=SharedPlanner(OlaRoadProvider())
+                                 if os.getenv("MATCHWAY_DYNAMIC_ROUTING") == "1" else None)
         self.spots = VirtualSpotService()
         self.verification = VerificationService()
         self.ocr = extract_text
