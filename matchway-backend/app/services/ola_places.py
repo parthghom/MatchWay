@@ -171,27 +171,41 @@ def reverse_geocode(lat, lon, http_get=None):
 
 
 def decode_polyline(encoded):
-    """Decodes a Google-style encoded polyline (5 decimal places) by hand."""
+    """Decodes a Google-style encoded polyline (5 decimal places) by hand.
+
+    Returns [[lat, lon], ...]. Empty input gives []. Raises ValueError for
+    anything malformed, so a damaged string never turns into wrong points.
+    """
+    if encoded is None:
+        return []
+    if not isinstance(encoded, str):
+        raise ValueError("Bad polyline: not a string")
     points = []
     index = lat = lon = 0
-    n = len(encoded or "")
+    n = len(encoded)
     while index < n:
         for which in (0, 1):
             shift = result = 0
             while True:
                 if index >= n:
-                    raise ValueError("Bad polyline")
+                    raise ValueError("Bad polyline: cut off")
                 b = ord(encoded[index]) - 63
                 index += 1
+                if not 0 <= b <= 63:
+                    raise ValueError("Bad polyline: invalid character")
                 result |= (b & 0x1F) << shift
                 shift += 5
                 if b < 0x20:
                     break
+                if shift >= 30:      # a real coordinate never needs more than 6 chunks
+                    raise ValueError("Bad polyline: number too long")
             delta = ~(result >> 1) if (result & 1) else (result >> 1)
             if which == 0:
                 lat += delta
             else:
                 lon += delta
+        if abs(lat) > 90 * 100000 or abs(lon) > 180 * 100000:
+            raise ValueError("Bad polyline: coordinate out of range")
         points.append([lat / 1e5, lon / 1e5])
     return points
 

@@ -130,3 +130,62 @@ python scripts\ola_routing_diagnostic.py
 # python scripts\ola_routing_diagnostic.py --probe-unofficial
 ```
 Then send back the folder `matchway-backend\tests\fixtures\ola` (contains no key).
+
+---
+
+## Phase 1.2: Live verification results (recorded during Phase 2)
+
+Run locally by the project owner (2 requests); fixtures in `matchway-backend/tests/fixtures/ola/phase12/`.
+This replaces the _pending_ items under Phase 1.1.
+- `POST /routing/v1/directions` works; status `SUCCESS`. Waypoints `lat,lng|lat,lng|lat,lng`; 3 waypoints gave 4 ordered legs.
+- `overview_polyline` is a string, Polyline5. No leg or step polylines.
+- `distance` metres and `duration` seconds as integers. `readable_duration` differs from `duration`, so use the numbers.
+- No road classification or traffic fields seen. Main-road preference not tested. Alternatives not verified in these fixtures.
+
+## Phase 2: Road geometry extraction (COMPLETE)
+
+Date: 2026-12-03. No live API requests. No new project libraries. No frontend, database, matching or fare changes.
+
+### Changed files (under matchway-backend/)
+- `app/services/route_geometry.py` (new): `extract_route_geometry(response, expected_legs=None, boundary_tolerance_m=5.0, distance_tolerance_ratio=0.02, distance_tolerance_m=10.0)` returns `RouteGeometry(points, legs, distance_m, duration_s)`; each `LegGeometry` has index, start/end index, points, Ola distance_m/duration_s, geometry_length_m (check only), snapped start/end, cut errors. `to_dict()` for JSON. Raises `RouteGeometryError` (a ValueError) with a `code`.
+- `app/services/ola_places.py`: only `decode_polyline` changed. It is the one shared Polyline5 decoder and now also rejects non-strings, invalid characters, over-long numbers and out-of-range coordinates (ValueError). Valid input decodes as before.
+- `tests/test_route_geometry.py` (new): 61 offline tests (counting parametrized cases).
+- `DYNAMIC_ROUTING_PROGRESS.md`.
+
+### Decisions
+- Cut at line vertices only, no interpolation. One candidate per pass near a leg end; a leg is kept only if drawn length matches Ola's distance within max(10 m, 2 %). Zero or several valid combinations raise an error.
+- Neighbouring legs share the cut point. Equal points in a row: the first nearest is the cut.
+- Same place for two stops: allowed as a one-point leg when Ola's distance is within the boundary tolerance.
+- Only `routes[0]`; only status `SUCCESS`; `steps` and `readable_*` are not read.
+- No new data structure: plain lists and a leg-by-leg pass.
+
+### Verified results
+- Multi-stop fixture: 282 points; segments 0-95, 95-194, 194-251, 251-281. Cut errors <= 0.6 m; length vs Ola +0.11 % to +0.45 %. Totals 7179 m, 1772 s.
+- Baseline fixture: 133 points, one leg 0-132, 3390 m, 728 s.
+- Full suite: 292 passed, 4 failed. The same 4 fail on the untouched project (235 tests, 231 passed):
+  `test_driver_offer::test_riders_see_the_drivers_live_position`, `test_profile_documents::test_driver_vehicle_flow`,
+  `test_profile_documents::test_vehicle_plate_collision`, `test_trip_history::test_finished_ride_shows_in_driver_and_rider_history_via_api`.
+  Cause not investigated. Environment: Python 3.13, latest package versions (requirements.txt is unpinned), memory storage.
+
+### Limitations
+- Not wired in: no endpoint or caller uses the module yet. `ola_places.route_line` and `ola_maps` still read leg 0 only.
+- Verified against one 4-leg and one 1-leg real route (Pune). Loops, repeated points and failures are tested with synthetic data.
+- A stop snapped to the middle of a long straight piece, with no vertex within tolerance, is rejected.
+- Loops shorter than the distance tolerance are rejected as ambiguous, or merged into one pass if they stay within the boundary tolerance.
+- Tolerances are based on two responses; revisit with more real data. Very loose values weaken the checks.
+- Coordinates have 5-decimal precision (about 1 m). Road-overlap code should not assume two separate Ola requests return identical vertices.
+- No road class or traffic data.
+
+### Pending
+Phase 3 (not started).
+
+### Phase 2 - Local Regression Verification
+
+- Baseline commit: dcd715c
+- Baseline tests: 228 passed, 7 failed.
+- Phase 2 tests: 289 passed, 7 failed.
+- All 61 new route geometry tests passed.
+- All seven failures were reproduced in the baseline.
+- No new test regressions observed.
+- Existing failures remain pending for separate investigation.
+- Phase 2 implementation and verification: COMPLETE.
