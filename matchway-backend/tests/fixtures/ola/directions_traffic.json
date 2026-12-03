@@ -1,0 +1,185 @@
+{
+  "label": "traffic_metadata=true",
+  "request": {
+    "method": "POST",
+    "path": "/routing/v1/directions",
+    "params": {
+      "origin": "18.4676,73.8641",
+      "destination": "18.4529,73.8653",
+      "traffic_metadata": "true"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "status": "SUCCESS",
+    "geocoded_waypoints": [
+      {
+        "geocoder_status": "OK",
+        "place_id": "tek90cfjw",
+        "types": []
+      },
+      {
+        "geocoder_status": "OK",
+        "place_id": "tek8bz5pf",
+        "types": []
+      }
+    ],
+    "routes": [
+      {
+        "summary": "",
+        "legs": [
+          {
+            "steps": [
+              {
+                "instructions": "Head north on Swami Vivekanand Marg",
+                "distance": 150,
+                "readable_distance": "0 km 150 metres",
+                "maneuver": "depart",
+                "duration": 50,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.46764,
+                  "lng": 73.8643
+                },
+                "end_location": {
+                  "lat": 18.468970000000002,
+                  "lng": 73.86403
+                },
+                "bearing_before": 0,
+                "bearing_after": 349
+              },
+              {
+                "instructions": "Make a U-turn and continue on Swami Vivekanand Marg",
+                "distance": 927,
+                "readable_distance": "0 km 927 metres",
+                "maneuver": "u-turn",
+                "duration": 209,
+                "readable_duration": "0 hours 4 minutes",
+                "start_location": {
+                  "lat": 18.46897,
+                  "lng": 73.86403
+                },
+                "end_location": {
+                  "lat": 18.46138000000001,
+                  "lng": 73.86639000000002
+                },
+                "bearing_before": 350,
+                "bearing_after": 351
+              },
+              {
+                "instructions": "Turn right",
+                "distance": 643,
+                "readable_distance": "0 km 643 metres",
+                "maneuver": "turn-right",
+                "duration": 170,
+                "readable_duration": "0 hours 3 minutes",
+                "start_location": {
+                  "lat": 18.46138,
+                  "lng": 73.86639
+                },
+                "end_location": {
+                  "lat": 18.455800000000004,
+                  "lng": 73.86612999999998
+                },
+                "bearing_before": 126,
+                "bearing_after": 215
+              },
+              {
+                "instructions": "Continue onto Rajas Socity Road",
+                "distance": 244,
+                "readable_distance": "0 km 244 metres",
+                "maneuver": "continue",
+                "duration": 47,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.4558,
+                  "lng": 73.86613
+                },
+                "end_location": {
+                  "lat": 18.453840000000003,
+                  "lng": 73.86510999999999
+                },
+                "bearing_before": 178,
+                "bearing_after": 184
+              },
+              {
+                "instructions": "Turn left to stay on Rajas Socity Road",
+                "distance": 103,
+                "readable_distance": "0 km 103 metres",
+                "maneuver": "turn-left",
+                "duration": 27,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.45384,
+                  "lng": 73.86511
+                },
+                "end_location": {
+                  "lat": 18.452920000000002,
+                  "lng": 73.86523000000001
+                },
+                "bearing_before": 213,
+                "bearing_after": 167
+              },
+              {
+                "instructions": "Turn left",
+                "distance": 7,
+                "readable_distance": "0 km 7 metres",
+                "maneuver": "turn-left",
+                "duration": 1,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.45292,
+                  "lng": 73.86523
+                },
+                "end_location": {
+                  "lat": 18.4529,
+                  "lng": 73.86529999999999
+                },
+                "bearing_before": 177,
+                "bearing_after": 106
+              },
+              {
+                "instructions": "You have arrived at your destination",
+                "distance": 0,
+                "readable_distance": "0 km 0 metres",
+                "maneuver": "arrive",
+                "duration": 0,
+                "readable_duration": "0 hours 0 minutes",
+                "start_location": {
+                  "lat": 18.4529,
+                  "lng": 73.8653
+                },
+                "end_location": {
+                  "lat": 18.4529,
+                  "lng": 73.8653
+                },
+                "bearing_before": 107,
+                "bearing_after": 0
+              }
+            ],
+            "distance": 2076,
+            "readable_distance": "2.08",
+            "duration": 506,
+            "readable_duration": "0 hours 9 minutes",
+            "start_location": {
+              "lat": 18.467636,
+              "lng": 73.864296
+            },
+            "end_location": {
+              "lat": 18.452897,
+              "lng": 73.865299
+            },
+            "start_address": "18.467636,73.864296",
+            "end_address": "18.452897,73.865299"
+          }
+        ],
+        "overview_polyline": "w}uoB{ryaMw@Jo@H]D_BRc@DM@CSLAd@EvAQ`@G@?n@IRClBSv@Kh@GZCf@Eh@Ap@?~ACpAAz@ARALAB?VAj@KZGhE{@j@Mh@OXKPIf@_@`BwA~@_APWPLX@P?T?pCWd@G`Ba@\\Iz@QZAZBTBH@f@Nn@XXLDB~CjAl@DXA|AEzAI`@AZB`B`@lAf@j@Zf@XfBfAn@Ix@KXCV?Z@BM",
+        "travel_advisory": "0,3,0|3,5,10|5,6,0|6,7,10|7,8,0|8,10,5|10,11,0|11,12,10|12,14,0|14,15,5|15,20,0|20,23,5|23,26,0|26,27,10|27,30,0|30,33,5|33,35,0|35,39,5|39,74,0",
+        "bounds": {},
+        "copyrights": "OLA Map data ©2024",
+        "warnings": []
+      }
+    ],
+    "source_from": "Ola Maps"
+  }
+}

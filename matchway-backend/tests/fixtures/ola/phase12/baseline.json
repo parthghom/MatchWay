@@ -1,0 +1,310 @@
+{
+  "label": "baseline origin->dest",
+  "request": {
+    "method": "POST",
+    "path": "/routing/v1/directions",
+    "params": {
+      "origin": "18.4636,73.8682",
+      "destination": "18.4575,73.8508"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "status": "SUCCESS",
+    "geocoded_waypoints": [
+      {
+        "geocoder_status": "OK",
+        "place_id": "tek90cjnm",
+        "types": []
+      },
+      {
+        "geocoder_status": "OK",
+        "place_id": "tek9080d8",
+        "types": []
+      }
+    ],
+    "routes": [
+      {
+        "summary": "",
+        "legs": [
+          {
+            "steps": [
+              {
+                "instructions": "Head north",
+                "distance": 40,
+                "readable_distance": "0 km 40 metres",
+                "maneuver": "depart",
+                "duration": 13,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.46359,
+                  "lng": 73.86794
+                },
+                "end_location": {
+                  "lat": 18.46395,
+                  "lng": 73.86792
+                },
+                "bearing_before": 0,
+                "bearing_after": 357
+              },
+              {
+                "instructions": "Turn left",
+                "distance": 60,
+                "readable_distance": "0 km 60 metres",
+                "maneuver": "turn-left",
+                "duration": 12,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.46395,
+                  "lng": 73.86792
+                },
+                "end_location": {
+                  "lat": 18.463640000000005,
+                  "lng": 73.86764
+                },
+                "bearing_before": 355,
+                "bearing_after": 268
+              },
+              {
+                "instructions": "Make a slight right",
+                "distance": 61,
+                "readable_distance": "0 km 61 metres",
+                "maneuver": "turn-slight-right",
+                "duration": 14,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.46364,
+                  "lng": 73.86764
+                },
+                "end_location": {
+                  "lat": 18.46338,
+                  "lng": 73.86726999999996
+                },
+                "bearing_before": 206,
+                "bearing_after": 240
+              },
+              {
+                "instructions": "Turn left",
+                "distance": 258,
+                "readable_distance": "0 km 258 metres",
+                "maneuver": "turn-left",
+                "duration": 57,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.46338,
+                  "lng": 73.86727
+                },
+                "end_location": {
+                  "lat": 18.46106,
+                  "lng": 73.86749000000002
+                },
+                "bearing_before": 267,
+                "bearing_after": 174
+              },
+              {
+                "instructions": "Turn right onto Swami Vivekanand Marg",
+                "distance": 322,
+                "readable_distance": "0 km 322 metres",
+                "maneuver": "turn-right",
+                "duration": 57,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.46106,
+                  "lng": 73.86749
+                },
+                "end_location": {
+                  "lat": 18.46252,
+                  "lng": 73.86521000000002
+                },
+                "bearing_before": 174,
+                "bearing_after": 177
+              },
+              {
+                "instructions": "Make a sharp left onto Lake Town Road",
+                "distance": 283,
+                "readable_distance": "0 km 283 metres",
+                "maneuver": "turn-sharp-left",
+                "duration": 56,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.46252,
+                  "lng": 73.86521
+                },
+                "end_location": {
+                  "lat": 18.459970000000002,
+                  "lng": 73.86501000000001
+                },
+                "bearing_before": 323,
+                "bearing_after": 182
+              },
+              {
+                "instructions": "Turn right to stay on Lake Town Road",
+                "distance": 559,
+                "readable_distance": "0 km 559 metres",
+                "maneuver": "turn-right",
+                "duration": 120,
+                "readable_duration": "0 hours 3 minutes",
+                "start_location": {
+                  "lat": 18.45997,
+                  "lng": 73.86501
+                },
+                "end_location": {
+                  "lat": 18.459010000000003,
+                  "lng": 73.86023000000002
+                },
+                "bearing_before": 198,
+                "bearing_after": 240
+              },
+              {
+                "instructions": "Continue straight",
+                "distance": 274,
+                "readable_distance": "0 km 274 metres",
+                "maneuver": "continue",
+                "duration": 88,
+                "readable_duration": "0 hours 2 minutes",
+                "start_location": {
+                  "lat": 18.45901,
+                  "lng": 73.86023
+                },
+                "end_location": {
+                  "lat": 18.457929999999998,
+                  "lng": 73.85845
+                },
+                "bearing_before": 258,
+                "bearing_after": 255
+              },
+              {
+                "instructions": "Turn left",
+                "distance": 69,
+                "readable_distance": "0 km 69 metres",
+                "maneuver": "turn-left",
+                "duration": 22,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.45793,
+                  "lng": 73.85845
+                },
+                "end_location": {
+                  "lat": 18.45731,
+                  "lng": 73.85852000000001
+                },
+                "bearing_before": 267,
+                "bearing_after": 170
+              },
+              {
+                "instructions": "Turn right onto Satara Road (NH60)",
+                "distance": 339,
+                "readable_distance": "0 km 339 metres",
+                "maneuver": "turn-right",
+                "duration": 61,
+                "readable_duration": "0 hours 2 minutes",
+                "start_location": {
+                  "lat": 18.45731,
+                  "lng": 73.85852
+                },
+                "end_location": {
+                  "lat": 18.45435,
+                  "lng": 73.85869000000001
+                },
+                "bearing_before": 172,
+                "bearing_after": 257
+              },
+              {
+                "instructions": "Turn right onto Khashaba Jadhav Path | Lane Number 6",
+                "distance": 542,
+                "readable_distance": "0 km 542 metres",
+                "maneuver": "turn-right",
+                "duration": 95,
+                "readable_duration": "0 hours 2 minutes",
+                "start_location": {
+                  "lat": 18.45435,
+                  "lng": 73.85869
+                },
+                "end_location": {
+                  "lat": 18.45459,
+                  "lng": 73.85367000000001
+                },
+                "bearing_before": 185,
+                "bearing_after": 191
+              },
+              {
+                "instructions": "Turn right onto Mediacal College Road",
+                "distance": 487,
+                "readable_distance": "0 km 487 metres",
+                "maneuver": "turn-right",
+                "duration": 107,
+                "readable_duration": "0 hours 2 minutes",
+                "start_location": {
+                  "lat": 18.45459,
+                  "lng": 73.85367
+                },
+                "end_location": {
+                  "lat": 18.457280000000004,
+                  "lng": 73.85166999999997
+                },
+                "bearing_before": 258,
+                "bearing_after": 350
+              },
+              {
+                "instructions": "Make a slight right",
+                "distance": 91,
+                "readable_distance": "0 km 91 metres",
+                "maneuver": "turn-slight-right",
+                "duration": 21,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.45728,
+                  "lng": 73.85167
+                },
+                "end_location": {
+                  "lat": 18.45732,
+                  "lng": 73.85083999999999
+                },
+                "bearing_before": 258,
+                "bearing_after": 293
+              },
+              {
+                "instructions": "You have arrived at your destination, on the right",
+                "distance": 0,
+                "readable_distance": "0 km 0 metres",
+                "maneuver": "arrive",
+                "duration": 0,
+                "readable_duration": "0 hours 0 minutes",
+                "start_location": {
+                  "lat": 18.45732,
+                  "lng": 73.85084
+                },
+                "end_location": {
+                  "lat": 18.45732,
+                  "lng": 73.85084
+                },
+                "bearing_before": 260,
+                "bearing_after": 0
+              }
+            ],
+            "distance": 3390,
+            "readable_distance": "3.39",
+            "duration": 728,
+            "readable_duration": "0 hours 13 minutes",
+            "start_location": {
+              "lat": 18.463587,
+              "lng": 73.867936
+            },
+            "end_location": {
+              "lat": 18.457318,
+              "lng": 73.850836
+            },
+            "start_address": "18.463587,73.867936",
+            "end_address": "18.457318,73.850836"
+          }
+        ],
+        "overview_polyline": "mduoBsizaMgAB?H?b@F@l@?D@@DBBBF?N?P?BB@H?J?N@@B?J?BbBId@CpAGl@C^AdAG`AE\\ATAK~@QvAWz@MVUVaA`AaBvA{@j@|DJJ@zBFrAD~@DR?NDLXDh@TtBD^Ff@FXLPr@t@VXCDKNGFUVIPKbDAXBLLJXLJPH\\h@~E?DH\\JPPFnC\\XFBPAzA@tA?D@t@h@ELAJ?d@CPA@F@H`@IhAQp@I`@CZCpBOXC`ACl@@Z@f@D\\BF@H@RBCRANCV?FQdGGdCM`GAL?VAJEhDALIXBP}BR}ANc@BM@UB_@Dw@FeAJYByALMHCP@d@TrB?HDXNzASl@EPPdB",
+        "travel_advisory": "",
+        "bounds": {},
+        "copyrights": "OLA Map data ©2024",
+        "warnings": []
+      }
+    ],
+    "source_from": "Ola Maps"
+  }
+}

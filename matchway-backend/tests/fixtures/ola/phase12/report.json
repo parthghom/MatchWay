@@ -1,0 +1,309 @@
+{
+  "requests_used": 2,
+  "waypoint_syntax_attempts": [
+    {
+      "syntax": "pipe",
+      "param_value_shape": "lat,lng|lat,lng|lat,lng",
+      "http": 200,
+      "expected_legs": 4,
+      "actual_legs": 4,
+      "overview_encoding": "polyline5",
+      "closest_to_waypoint_m": [
+        6,
+        23,
+        11
+      ],
+      "waypoints_visited_in_order": true,
+      "leg_endpoint_errors_m": [
+        28,
+        6,
+        6,
+        23,
+        23,
+        11,
+        11,
+        21
+      ],
+      "leg_endpoints_match": true,
+      "legs_sum_distance": 7179
+    }
+  ],
+  "baseline_route_keys": {
+    "summary": "str",
+    "legs": "list",
+    "overview_polyline": "str",
+    "travel_advisory": "str",
+    "bounds": "dict",
+    "copyrights": "str",
+    "warnings": "list"
+  },
+  "baseline_legs": [
+    {
+      "leg": 0,
+      "keys": [
+        "steps",
+        "distance",
+        "readable_distance",
+        "duration",
+        "readable_duration",
+        "start_location",
+        "end_location",
+        "start_address",
+        "end_address"
+      ],
+      "step_count": 14,
+      "distance": 3390,
+      "distance_type": "int",
+      "duration": 728,
+      "duration_type": "int",
+      "readable_distance": "3.39",
+      "readable_duration": "0 hours 13 minutes",
+      "duration_check": "readable=780 s vs duration=728 -> ratio 0.933"
+    }
+  ],
+  "baseline_steps": {
+    "steps": 14,
+    "step_keys": {
+      "instructions": "str",
+      "distance": "int",
+      "readable_distance": "str",
+      "maneuver": "str",
+      "duration": "int",
+      "readable_duration": "str",
+      "start_location": "dict",
+      "end_location": "dict",
+      "bearing_before": "int",
+      "bearing_after": "int"
+    },
+    "geometry_fields": [],
+    "name_or_road_like_fields": [
+      "instructions",
+      "maneuver"
+    ],
+    "first_step_sample": {
+      "instructions": "Head north",
+      "distance": 40,
+      "readable_distance": "0 km 40 metres",
+      "maneuver": "depart",
+      "duration": 13,
+      "readable_duration": "0 hours 1 minutes",
+      "start_location": {
+        "lat": 18.46359,
+        "lng": 73.86794
+      },
+      "end_location": {
+        "lat": 18.46395,
+        "lng": 73.86792
+      },
+      "bearing_before": 0,
+      "bearing_after": 357
+    },
+    "all_step_keys": [
+      "bearing_after",
+      "bearing_before",
+      "distance",
+      "duration",
+      "end_location",
+      "instructions",
+      "maneuver",
+      "readable_distance",
+      "readable_duration",
+      "start_location"
+    ],
+    "all_road_like_fields": [
+      "instructions",
+      "maneuver"
+    ],
+    "leg_geometry_coverage": [
+      {
+        "leg": 0,
+        "leg_geometry_fields": [],
+        "steps": 14,
+        "decoded_steps": 0,
+        "step_join_gaps_m": [],
+        "all_steps_decoded": false
+      }
+    ]
+  },
+  "traffic_like_fields": [],
+  "verified_waypoint_syntax": "pipe",
+  "waypoint_legs": [
+    {
+      "leg": 0,
+      "keys": [
+        "steps",
+        "distance",
+        "readable_distance",
+        "duration",
+        "readable_duration",
+        "start_location",
+        "end_location",
+        "start_address",
+        "end_address"
+      ],
+      "step_count": 8,
+      "distance": 2140,
+      "distance_type": "int",
+      "duration": 609,
+      "duration_type": "int",
+      "readable_distance": "2.14",
+      "readable_duration": "0 hours 11 minutes",
+      "duration_check": "readable=660 s vs duration=609 -> ratio 0.923"
+    },
+    {
+      "leg": 1,
+      "keys": [
+        "steps",
+        "distance",
+        "readable_distance",
+        "duration",
+        "readable_duration",
+        "start_location",
+        "end_location",
+        "start_address",
+        "end_address"
+      ],
+      "step_count": 7,
+      "distance": 2713,
+      "distance_type": "int",
+      "duration": 612,
+      "duration_type": "int",
+      "readable_distance": "2.71",
+      "readable_duration": "0 hours 11 minutes",
+      "duration_check": "readable=660 s vs duration=612 -> ratio 0.927"
+    },
+    {
+      "leg": 2,
+      "keys": [
+        "steps",
+        "distance",
+        "readable_distance",
+        "duration",
+        "readable_duration",
+        "start_location",
+        "end_location",
+        "start_address",
+        "end_address"
+      ],
+      "step_count": 9,
+      "distance": 1551,
+      "distance_type": "int",
+      "duration": 369,
+      "duration_type": "int",
+      "readable_distance": "1.55",
+      "readable_duration": "0 hours 7 minutes",
+      "duration_check": "readable=420 s vs duration=369 -> ratio 0.879"
+    },
+    {
+      "leg": 3,
+      "keys": [
+        "steps",
+        "distance",
+        "readable_distance",
+        "duration",
+        "readable_duration",
+        "start_location",
+        "end_location",
+        "start_address",
+        "end_address"
+      ],
+      "step_count": 6,
+      "distance": 775,
+      "distance_type": "int",
+      "duration": 182,
+      "duration_type": "int",
+      "readable_distance": "0.78",
+      "readable_duration": "0 hours 4 minutes",
+      "duration_check": "readable=240 s vs duration=182 -> ratio 0.758"
+    }
+  ],
+  "waypoint_steps": {
+    "steps": 30,
+    "step_keys": {
+      "instructions": "str",
+      "distance": "int",
+      "readable_distance": "str",
+      "maneuver": "str",
+      "duration": "int",
+      "readable_duration": "str",
+      "start_location": "dict",
+      "end_location": "dict",
+      "bearing_before": "int",
+      "bearing_after": "int"
+    },
+    "geometry_fields": [],
+    "name_or_road_like_fields": [
+      "instructions",
+      "maneuver"
+    ],
+    "first_step_sample": {
+      "instructions": "Head north",
+      "distance": 40,
+      "readable_distance": "0 km 40 metres",
+      "maneuver": "depart",
+      "duration": 13,
+      "readable_duration": "0 hours 1 minutes",
+      "start_location": {
+        "lat": 18.46359,
+        "lng": 73.86794
+      },
+      "end_location": {
+        "lat": 18.46395,
+        "lng": 73.86792
+      },
+      "bearing_before": 0,
+      "bearing_after": 357
+    },
+    "all_step_keys": [
+      "bearing_after",
+      "bearing_before",
+      "distance",
+      "duration",
+      "end_location",
+      "instructions",
+      "maneuver",
+      "readable_distance",
+      "readable_duration",
+      "start_location"
+    ],
+    "all_road_like_fields": [
+      "instructions",
+      "maneuver"
+    ],
+    "leg_geometry_coverage": [
+      {
+        "leg": 0,
+        "leg_geometry_fields": [],
+        "steps": 8,
+        "decoded_steps": 0,
+        "step_join_gaps_m": [],
+        "all_steps_decoded": false
+      },
+      {
+        "leg": 1,
+        "leg_geometry_fields": [],
+        "steps": 7,
+        "decoded_steps": 0,
+        "step_join_gaps_m": [],
+        "all_steps_decoded": false
+      },
+      {
+        "leg": 2,
+        "leg_geometry_fields": [],
+        "steps": 9,
+        "decoded_steps": 0,
+        "step_join_gaps_m": [],
+        "all_steps_decoded": false
+      },
+      {
+        "leg": 3,
+        "leg_geometry_fields": [],
+        "steps": 6,
+        "decoded_steps": 0,
+        "step_join_gaps_m": [],
+        "all_steps_decoded": false
+      }
+    ]
+  },
+  "main_road_preference": "not tested: no official parameter documented"
+}

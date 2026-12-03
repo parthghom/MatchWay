@@ -1,0 +1,496 @@
+{
+  "label": "waypoint VIT->PICT via Katraj",
+  "request": {
+    "method": "POST",
+    "path": "/routing/v1/directions",
+    "params": {
+      "origin": "18.4676,73.8641",
+      "destination": "18.5091,73.8536",
+      "waypoints": "18.4529,73.8653"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "status": "SUCCESS",
+    "geocoded_waypoints": [
+      {
+        "geocoder_status": "OK",
+        "place_id": "tek90cfjw",
+        "types": []
+      },
+      {
+        "geocoder_status": "OK",
+        "place_id": "tek8bz5pf",
+        "types": []
+      },
+      {
+        "geocoder_status": "OK",
+        "place_id": "tek9296x3",
+        "types": []
+      }
+    ],
+    "routes": [
+      {
+        "summary": "",
+        "legs": [
+          {
+            "steps": [
+              {
+                "instructions": "Head north on Swami Vivekanand Marg",
+                "distance": 150,
+                "readable_distance": "0 km 150 metres",
+                "maneuver": "depart",
+                "duration": 50,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.46764,
+                  "lng": 73.8643
+                },
+                "end_location": {
+                  "lat": 18.468970000000002,
+                  "lng": 73.86403
+                },
+                "bearing_before": 0,
+                "bearing_after": 349
+              },
+              {
+                "instructions": "Make a U-turn and continue on Swami Vivekanand Marg",
+                "distance": 927,
+                "readable_distance": "0 km 927 metres",
+                "maneuver": "u-turn",
+                "duration": 209,
+                "readable_duration": "0 hours 4 minutes",
+                "start_location": {
+                  "lat": 18.46897,
+                  "lng": 73.86403
+                },
+                "end_location": {
+                  "lat": 18.46138000000001,
+                  "lng": 73.86639000000002
+                },
+                "bearing_before": 350,
+                "bearing_after": 351
+              },
+              {
+                "instructions": "Turn right",
+                "distance": 643,
+                "readable_distance": "0 km 643 metres",
+                "maneuver": "turn-right",
+                "duration": 170,
+                "readable_duration": "0 hours 3 minutes",
+                "start_location": {
+                  "lat": 18.46138,
+                  "lng": 73.86639
+                },
+                "end_location": {
+                  "lat": 18.455800000000004,
+                  "lng": 73.86612999999998
+                },
+                "bearing_before": 126,
+                "bearing_after": 215
+              },
+              {
+                "instructions": "Continue onto Rajas Socity Road",
+                "distance": 244,
+                "readable_distance": "0 km 244 metres",
+                "maneuver": "continue",
+                "duration": 47,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.4558,
+                  "lng": 73.86613
+                },
+                "end_location": {
+                  "lat": 18.453840000000003,
+                  "lng": 73.86510999999999
+                },
+                "bearing_before": 178,
+                "bearing_after": 184
+              },
+              {
+                "instructions": "Turn left to stay on Rajas Socity Road",
+                "distance": 103,
+                "readable_distance": "0 km 103 metres",
+                "maneuver": "turn-left",
+                "duration": 27,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.45384,
+                  "lng": 73.86511
+                },
+                "end_location": {
+                  "lat": 18.452920000000002,
+                  "lng": 73.86523000000001
+                },
+                "bearing_before": 213,
+                "bearing_after": 167
+              },
+              {
+                "instructions": "Turn left",
+                "distance": 7,
+                "readable_distance": "0 km 7 metres",
+                "maneuver": "turn-left",
+                "duration": 1,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.45292,
+                  "lng": 73.86523
+                },
+                "end_location": {
+                  "lat": 18.4529,
+                  "lng": 73.86529999999999
+                },
+                "bearing_before": 177,
+                "bearing_after": 106
+              },
+              {
+                "instructions": "You have arrived at your destination",
+                "distance": 0,
+                "readable_distance": "0 km 0 metres",
+                "maneuver": "arrive",
+                "duration": 0,
+                "readable_duration": "0 hours 0 minutes",
+                "start_location": {
+                  "lat": 18.4529,
+                  "lng": 73.8653
+                },
+                "end_location": {
+                  "lat": 18.4529,
+                  "lng": 73.8653
+                },
+                "bearing_before": 107,
+                "bearing_after": 0
+              }
+            ],
+            "distance": 2076,
+            "readable_distance": "2.08",
+            "duration": 506,
+            "readable_duration": "0 hours 9 minutes",
+            "start_location": {
+              "lat": 18.467636,
+              "lng": 73.864296
+            },
+            "end_location": {
+              "lat": 18.452897,
+              "lng": 73.865299
+            },
+            "start_address": "18.467636,73.864296",
+            "end_address": "18.452897,73.865299"
+          },
+          {
+            "steps": [
+              {
+                "instructions": "Head west",
+                "distance": 7,
+                "readable_distance": "0 km 7 metres",
+                "maneuver": "depart",
+                "duration": 4,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.4529,
+                  "lng": 73.8653
+                },
+                "end_location": {
+                  "lat": 18.45292,
+                  "lng": 73.86523000000001
+                },
+                "bearing_before": 0,
+                "bearing_after": 287
+              },
+              {
+                "instructions": "Turn right onto Rajas Socity Road",
+                "distance": 979,
+                "readable_distance": "0 km 979 metres",
+                "maneuver": "turn-right",
+                "duration": 242,
+                "readable_duration": "0 hours 5 minutes",
+                "start_location": {
+                  "lat": 18.45292,
+                  "lng": 73.86523
+                },
+                "end_location": {
+                  "lat": 18.461289999999988,
+                  "lng": 73.86632000000002
+                },
+                "bearing_before": 286,
+                "bearing_after": 357
+              },
+              {
+                "instructions": "Turn left onto Swami Vivekanand Marg",
+                "distance": 3073,
+                "readable_distance": "3 km 73 metres",
+                "maneuver": "turn-left",
+                "duration": 564,
+                "readable_duration": "0 hours 10 minutes",
+                "start_location": {
+                  "lat": 18.46129,
+                  "lng": 73.86632
+                },
+                "end_location": {
+                  "lat": 18.486919999999994,
+                  "lng": 73.85737999999986
+                },
+                "bearing_before": 1,
+                "bearing_after": 313
+              },
+              {
+                "instructions": "Turn right onto Satara Road (NH60)",
+                "distance": 801,
+                "readable_distance": "0 km 801 metres",
+                "maneuver": "turn-right",
+                "duration": 190,
+                "readable_duration": "0 hours 4 minutes",
+                "start_location": {
+                  "lat": 18.48692,
+                  "lng": 73.85738
+                },
+                "end_location": {
+                  "lat": 18.49412,
+                  "lng": 73.85785000000004
+                },
+                "bearing_before": 267,
+                "bearing_after": 0
+              },
+              {
+                "instructions": "Continue onto Late Keshavrao Jedhe Flyover (NH60)",
+                "distance": 653,
+                "readable_distance": "0 km 653 metres",
+                "maneuver": "continue",
+                "duration": 58,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.49412,
+                  "lng": 73.85785
+                },
+                "end_location": {
+                  "lat": 18.49999,
+                  "lng": 73.85838000000001
+                },
+                "bearing_before": 7,
+                "bearing_after": 357
+              },
+              {
+                "instructions": "Keep left onto Late Keshavrao Jedhe Flyover",
+                "distance": 305,
+                "readable_distance": "0 km 305 metres",
+                "maneuver": "turn-slight-left",
+                "duration": 31,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.49999,
+                  "lng": 73.85838
+                },
+                "end_location": {
+                  "lat": 18.500960000000003,
+                  "lng": 73.85587999999998
+                },
+                "bearing_before": 7,
+                "bearing_after": 351
+              },
+              {
+                "instructions": "Merge left onto Balaji Vishwanath Path (NH60)",
+                "distance": 137,
+                "readable_distance": "0 km 137 metres",
+                "maneuver": "turn-slight-left",
+                "duration": 18,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.50096,
+                  "lng": 73.85588
+                },
+                "end_location": {
+                  "lat": 18.50131,
+                  "lng": 73.85464999999999
+                },
+                "bearing_before": 275,
+                "bearing_after": 309
+              },
+              {
+                "instructions": "Keep right onto Balaji Vishwanath Path (NH60)",
+                "distance": 49,
+                "readable_distance": "0 km 49 metres",
+                "maneuver": "turn-slight-right",
+                "duration": 5,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.50131,
+                  "lng": 73.85465
+                },
+                "end_location": {
+                  "lat": 18.50145,
+                  "lng": 73.8542
+                },
+                "bearing_before": 281,
+                "bearing_after": 286
+              },
+              {
+                "instructions": "Take the ramp on the right",
+                "distance": 36,
+                "readable_distance": "0 km 36 metres",
+                "maneuver": "turn-slight-right",
+                "duration": 5,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.50145,
+                  "lng": 73.8542
+                },
+                "end_location": {
+                  "lat": 18.501689999999996,
+                  "lng": 73.85397
+                },
+                "bearing_before": 286,
+                "bearing_after": 316
+              },
+              {
+                "instructions": "Merge left onto Balaji Vishwanath Path (NH60)",
+                "distance": 102,
+                "readable_distance": "0 km 102 metres",
+                "maneuver": "turn-slight-left",
+                "duration": 10,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.50169,
+                  "lng": 73.85397
+                },
+                "end_location": {
+                  "lat": 18.5026,
+                  "lng": 73.85382000000001
+                },
+                "bearing_before": 316,
+                "bearing_after": 351
+              },
+              {
+                "instructions": "Continue onto Chimaji Appa Peshwe Path (NH60)",
+                "distance": 129,
+                "readable_distance": "0 km 129 metres",
+                "maneuver": "continue",
+                "duration": 14,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.5026,
+                  "lng": 73.85382
+                },
+                "end_location": {
+                  "lat": 18.50377,
+                  "lng": 73.85368999999999
+                },
+                "bearing_before": 352,
+                "bearing_after": 352
+              },
+              {
+                "instructions": "Keep right onto Chimaji Appa Peshwe Path (NH60)",
+                "distance": 163,
+                "readable_distance": "0 km 163 metres",
+                "maneuver": "turn-slight-right",
+                "duration": 31,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.50377,
+                  "lng": 73.85369
+                },
+                "end_location": {
+                  "lat": 18.505219999999994,
+                  "lng": 73.85358
+                },
+                "bearing_before": 352,
+                "bearing_after": 355
+              },
+              {
+                "instructions": "Keep left onto Chimaji Appa Peshwe Path (NH60)",
+                "distance": 30,
+                "readable_distance": "0 km 30 metres",
+                "maneuver": "turn-slight-left",
+                "duration": 4,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.50522,
+                  "lng": 73.85358
+                },
+                "end_location": {
+                  "lat": 18.5055,
+                  "lng": 73.85358000000001
+                },
+                "bearing_before": 0,
+                "bearing_after": 352
+              },
+              {
+                "instructions": "Turn right onto Bajirao Road (NH60)",
+                "distance": 392,
+                "readable_distance": "0 km 392 metres",
+                "maneuver": "turn-right",
+                "duration": 62,
+                "readable_duration": "0 hours 2 minutes",
+                "start_location": {
+                  "lat": 18.5055,
+                  "lng": 73.85358
+                },
+                "end_location": {
+                  "lat": 18.50903000000001,
+                  "lng": 73.85372999999998
+                },
+                "bearing_before": 5,
+                "bearing_after": 25
+              },
+              {
+                "instructions": "Turn left onto Bapusaheb Paranjape Path",
+                "distance": 13,
+                "readable_distance": "0 km 13 metres",
+                "maneuver": "turn-left",
+                "duration": 3,
+                "readable_duration": "0 hours 1 minutes",
+                "start_location": {
+                  "lat": 18.50903,
+                  "lng": 73.85373
+                },
+                "end_location": {
+                  "lat": 18.50903,
+                  "lng": 73.8536
+                },
+                "bearing_before": 1,
+                "bearing_after": 271
+              },
+              {
+                "instructions": "You have arrived at your destination, on the right",
+                "distance": 0,
+                "readable_distance": "0 km 0 metres",
+                "maneuver": "arrive",
+                "duration": 0,
+                "readable_duration": "0 hours 0 minutes",
+                "start_location": {
+                  "lat": 18.50903,
+                  "lng": 73.8536
+                },
+                "end_location": {
+                  "lat": 18.50903,
+                  "lng": 73.8536
+                },
+                "bearing_before": 272,
+                "bearing_after": 0
+              }
+            ],
+            "distance": 6875,
+            "readable_distance": "6.88",
+            "duration": 1244,
+            "readable_duration": "0 hours 21 minutes",
+            "start_location": {
+              "lat": 18.452897,
+              "lng": 73.865299
+            },
+            "end_location": {
+              "lat": 18.509031,
+              "lng": 73.853597
+            },
+            "start_address": "18.452897,73.865299",
+            "end_address": "18.509031,73.853597"
+          }
+        ],
+        "overview_polyline": "w}uoB{ryaMw@Jo@H]D_BRc@DM@CSLAd@EvAQ`@G@?n@IRClBSv@Kh@GZCf@Eh@Ap@?~ACpAAz@ARALAB?VAj@KZGhE{@j@Mh@OXKPIf@_@`BwA~@_APWPLX@P?T?pCWd@G`Ba@\\Iz@QZAZBTBH@f@Nn@XXLDB~CjAl@DXA|AEzAI`@AZB`B`@lAf@j@Zf@XfBfAn@Ix@KXCV?Z@BMCL[AW?YBy@Jo@HgBgAg@Yk@[mAg@aBa@[Ca@@{AH}ADY@m@E_DkAECYMo@Yg@OIAUC[C[@{@P]HaB`@e@FqCVU?Q?YAUVaA`AaBvA{@j@[Jk@Pk@LOBoB`@gB\\k@J]BM@oA@_A@g@@g@@c@?m@@k@@g@BcAHuAPcBRo@H]D_BRc@DM@WBuAPgBP{B\\{@JUD]FMBI@a@NE@e@P[Ja@N_A\\g@PEBs@Tw@PUFm@JgAPkANo@Fm@DM?gABiCHY?gAHI?OB]DM@w@NUFy@NiAX[Hg@TaARk@HWDuBTm@FcALM@e@F]BOB{@FQBe@Fo@Jk@NSHUJYJ}Av@[NOFk@VYJOFeBt@YLs@ZE@]Lc@Hs@J_@D[HE@MHy@n@gFtDKFEDo@d@[RSRM^@T?XUAM?qBBqAD_D@k@Aa@AQAYE_AGAA{DW_@C{@Cy@B]?M?i@?AA}AC[AcBKk@Ca@GIA_@Cg@Is@Es@@{AAcGMeB@q@?UC]AiAKkNkA]BUFKFMJKLKPGZQbBUbBg@`DCl@Y^Kx@S`BKx@Ol@GXCPUTYVUD_@Bs@D}@DMFeBHc@B_BJWGm@Bk@BWL_BDk@@K?ODQAUC]AIEg@A}AEaAEK?{B?I?u@A]?m@?C?yA?_BE?X",
+        "travel_advisory": "",
+        "bounds": {},
+        "copyrights": "OLA Map data ©2024",
+        "warnings": []
+      }
+    ],
+    "source_from": "Ola Maps"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "places": {
+    "origin": {
+      "query": "VIT Pune Bibwewadi campus",
+      "chosen": {
+        "place_id": "ola-platform:5000329770226",
+        "name": "Caramellas Cake Shop | Bibwewadi, Pune",
+        "address": "Caramellas Cake Shop | Bibwewadi, Pune, Shop No 3, Caramellas Cake Shop, Police Station, Near Bibwewadi, Lower Indira Nagar, Bibwewadi, Pune, Maharashtra, 411037, India",
+        "lat": 18.4676,
+        "lon": 73.8641,
+        "distance_m": 5929
+      },
+      "candidates": [
+        {
+          "place_id": "ola-platform:5000329770226",
+          "name": "Caramellas Cake Shop | Bibwewadi, Pune",
+          "address": "Caramellas Cake Shop | Bibwewadi, Pune, Shop No 3, Caramellas Cake Shop, Police Station, Near Bibwewadi, Lower Indira Nagar, Bibwewadi, Pune, Maharashtra, 411037, India",
+          "lat": 18.4676,
+          "lon": 73.8641,
+          "distance_m": 5929
+        },
+        {
+          "place_id": "ola-platform:5000057657600",
+          "name": "Khushboo Pure Veg - Bibwewadi",
+          "address": "Khushboo Pure Veg - Bibwewadi, Bibwewadi Kondhwa Rd, Bhagyanagar Society, Bibwewadi, Pune, Maharashtra, 411037, India",
+          "lat": 18.4806,
+          "lon": 73.8653,
+          "distance_m": 4523
+        },
+        {
+          "place_id": "ola-platform:5000041574816",
+          "name": "Pune",
+          "address": "Pune, Shivtej Nagar, Vighnahar Nagar, Pushpam Colony, Bibewadi, Pune, Maharashtra, 411037, India",
+          "lat": 18.4683,
+          "lon": 73.8736,
+          "distance_m": 6068
+        }
+      ]
+    },
+    "via": {
+      "query": "Katraj, Pune",
+      "chosen": {
+        "place_id": "ola-platform:5000065025190",
+        "name": "Katraj Pune",
+        "address": "Katraj Pune, Rajas Society, Katraj, Pune, Maharashtra, 411046, India",
+        "lat": 18.4529,
+        "lon": 73.8653,
+        "distance_m": 7569
+      },
+      "candidates": [
+        {
+          "place_id": "ola-platform:5000065025190",
+          "name": "Katraj Pune",
+          "address": "Katraj Pune, Rajas Society, Katraj, Pune, Maharashtra, 411046, India",
+          "lat": 18.4529,
+          "lon": 73.8653,
+          "distance_m": 7569
+        },
+        {
+          "place_id": "ola-platform:5000330524247",
+          "name": "Katraj",
+          "address": "Katraj, 19/4A/B, Pune Satara Rd, Near Ahilyadevi Chowk, Balaji Nagar, KK Market, Dhankawadi, Pune, Maharashtra, 411037, India",
+          "lat": 18.4689,
+          "lon": 73.8579,
+          "distance_m": 5734
+        },
+        {
+          "place_id": "ola-platform:5000330260236",
+          "name": "Ranjana Paradise, SR.No.36, Shivshambho Nagar Lane No.4, Katraj, Pune",
+          "address": "Ranjana Paradise, SR.No.36, Shivshambho Nagar Lane No.4, Katraj, Pune, Lane Number 4, Shivshambhonagar, Gokul Nagar, Katraj, Pune, Maharashtra, 411046, India",
+          "lat": 18.4516,
+          "lon": 73.8635,
+          "distance_m": 7692
+        }
+      ]
+    },
+    "dest": {
+      "query": "PICT Pune",
+      "chosen": {
+        "place_id": "ola-platform:5000038953733",
+        "name": "Picturesque Pune",
+        "address": "Picturesque Pune, 1367, Orchid Complex, Bajirao Rd. Sadashiv Peth Pune, Near Natubag Ganpati Mandir, Sadashiv Peth, Pune, Maharashtra, 411030, India",
+        "lat": 18.5091,
+        "lon": 73.8536,
+        "distance_m": 1300
+      },
+      "candidates": [
+        {
+          "place_id": "ola-platform:5000038953733",
+          "name": "Picturesque Pune",
+          "address": "Picturesque Pune, 1367, Orchid Complex, Bajirao Rd. Sadashiv Peth Pune, Near Natubag Ganpati Mandir, Sadashiv Peth, Pune, Maharashtra, 411030, India",
+          "lat": 18.5091,
+          "lon": 73.8536,
+          "distance_m": 1300
+        },
+        {
+          "place_id": "ola-platform:5000328390315",
+          "name": "Pune International Airport",
+          "address": "Pune International Airport, Lohegaon, Pune, Maharashtra, 411032",
+          "lat": 18.579016,
+          "lon": 73.908681,
+          "distance_m": 8525
+        },
+        {
+          "place_id": "ola-platform:5000328386962",
+          "name": "New Terminal Pune International Airport",
+          "address": "New Terminal Pune International Airport, Lohegaon, Pune, Maharashtra, 411032",
+          "lat": 18.579093,
+          "lon": 73.910604,
+          "distance_m": 8663
+        }
+      ]
+    }
+  }
+}

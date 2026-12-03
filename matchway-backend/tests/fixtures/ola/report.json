@@ -1,0 +1,346 @@
+{
+  "notes": [],
+  "requests_used": 10,
+  "basic": {
+    "http": 200,
+    "status_field": "SUCCESS",
+    "top_keys": [
+      "status",
+      "geocoded_waypoints",
+      "routes",
+      "source_from"
+    ],
+    "route_count": 1,
+    "route_keys": [
+      "summary",
+      "legs",
+      "overview_polyline",
+      "travel_advisory",
+      "bounds",
+      "copyrights",
+      "warnings"
+    ],
+    "structure": {
+      "status": "str[7]",
+      "geocoded_waypoints": [
+        {
+          "geocoder_status": "str[2]",
+          "place_id": "str[9]",
+          "types": []
+        },
+        "(len=2)"
+      ],
+      "routes": [
+        {
+          "summary": "str[0]",
+          "legs": [
+            {
+              "steps": [
+                "...",
+                "(len=7)"
+              ],
+              "distance": "int",
+              "readable_distance": "str[4]",
+              "duration": "int",
+              "readable_duration": "str[17]",
+              "start_location": {
+                "lat": "...",
+                "lng": "..."
+              },
+              "end_location": {
+                "lat": "...",
+                "lng": "..."
+              },
+              "start_address": "str[19]",
+              "end_address": "str[19]"
+            },
+            "(len=1)"
+          ],
+          "overview_polyline": "str[209]",
+          "travel_advisory": "str[0]",
+          "bounds": {},
+          "copyrights": "str[18]",
+          "warnings": []
+        },
+        "(len=1)"
+      ],
+      "source_from": "str[8]"
+    },
+    "other_route_fields": {
+      "summary": "str",
+      "legs": "list",
+      "overview_polyline": "str",
+      "travel_advisory": "str",
+      "bounds": "dict",
+      "copyrights": "str",
+      "warnings": "list"
+    }
+  },
+  "geometry": {
+    "geometry_fields": [
+      "overview_polyline"
+    ],
+    "overview_polyline_type": "string",
+    "encoded_length": 209,
+    "polyline5": {
+      "points": 75,
+      "all_inside_pune_box": true,
+      "first_to_origin_m": 22,
+      "last_to_dest_m": 0
+    },
+    "polyline6": {
+      "points": 75,
+      "all_inside_pune_box": false
+    },
+    "verdict": "polyline5"
+  },
+  "legs": {
+    "leg_count": 1,
+    "legs": [
+      {
+        "leg": 0,
+        "keys": [
+          "steps",
+          "distance",
+          "readable_distance",
+          "duration",
+          "readable_duration",
+          "start_location",
+          "end_location",
+          "start_address",
+          "end_address"
+        ],
+        "distance": 2076,
+        "duration": 506,
+        "distance_type": "int",
+        "duration_type": "int",
+        "step_count": 7
+      }
+    ],
+    "straight_km": 1.64
+  },
+  "units": [
+    "leg0.distance: type=int value=2076 (straight-line 1.6 km)",
+    "leg0.duration: type=int value=506 (straight-line 1.6 km)",
+    "interpretation: a plain number near km*1000 means metres; near km means km. Duration near km/25*3600 means seconds."
+  ],
+  "traffic_fields_in_basic": [],
+  "road_class_fields_in_basic": [],
+  "waypoint": {
+    "http": 200,
+    "status_field": "SUCCESS",
+    "top_keys": [
+      "status",
+      "geocoded_waypoints",
+      "routes",
+      "source_from"
+    ],
+    "route_count": 1,
+    "route_keys": [
+      "summary",
+      "legs",
+      "overview_polyline",
+      "travel_advisory",
+      "bounds",
+      "copyrights",
+      "warnings"
+    ],
+    "legs": {
+      "leg_count": 2,
+      "legs": [
+        {
+          "leg": 0,
+          "keys": [
+            "steps",
+            "distance",
+            "readable_distance",
+            "duration",
+            "readable_duration",
+            "start_location",
+            "end_location",
+            "start_address",
+            "end_address"
+          ],
+          "distance": 2076,
+          "duration": 506,
+          "distance_type": "int",
+          "duration_type": "int",
+          "step_count": 7
+        },
+        {
+          "leg": 1,
+          "keys": [
+            "steps",
+            "distance",
+            "readable_distance",
+            "duration",
+            "readable_duration",
+            "start_location",
+            "end_location",
+            "start_address",
+            "end_address"
+          ],
+          "distance": 6875,
+          "duration": 1244,
+          "distance_type": "int",
+          "duration_type": "int",
+          "step_count": 16
+        }
+      ],
+      "straight_km": 4.75
+    },
+    "geometry": {
+      "geometry_fields": [
+        "overview_polyline"
+      ],
+      "overview_polyline_type": "string",
+      "encoded_length": 835,
+      "polyline5": {
+        "points": 313,
+        "all_inside_pune_box": true,
+        "first_to_origin_m": 22,
+        "last_to_dest_m": 8
+      },
+      "polyline6": {
+        "points": 313,
+        "all_inside_pune_box": false
+      },
+      "verdict": "polyline5"
+    },
+    "via_passes_katraj_m": 0,
+    "leg_sum_vs_direct": {
+      "waypoint_total_distance": 8951,
+      "direct_distance": 5130
+    }
+  },
+  "direct_control": {
+    "http": 200,
+    "status_field": "SUCCESS",
+    "top_keys": [
+      "status",
+      "geocoded_waypoints",
+      "routes",
+      "source_from"
+    ],
+    "route_count": 1,
+    "route_keys": [
+      "summary",
+      "legs",
+      "overview_polyline",
+      "travel_advisory",
+      "bounds",
+      "copyrights",
+      "warnings"
+    ]
+  },
+  "canary": {
+    "http": 200,
+    "status_field": "SUCCESS",
+    "top_keys": [
+      "status",
+      "geocoded_waypoints",
+      "routes",
+      "source_from"
+    ],
+    "route_count": 1,
+    "route_keys": [
+      "summary",
+      "legs",
+      "overview_polyline",
+      "travel_advisory",
+      "bounds",
+      "copyrights",
+      "warnings"
+    ],
+    "identical_to_basic": true
+  },
+  "alternatives": {
+    "http": 200,
+    "status_field": "SUCCESS",
+    "top_keys": [
+      "status",
+      "geocoded_waypoints",
+      "routes",
+      "source_from"
+    ],
+    "route_count": 3,
+    "route_keys": [
+      "summary",
+      "legs",
+      "overview_polyline",
+      "travel_advisory",
+      "bounds",
+      "copyrights",
+      "warnings"
+    ],
+    "routes": [
+      {
+        "i": 0,
+        "distance": 2076,
+        "duration": 506,
+        "summary": "",
+        "polyline_differs_from_route0": false
+      },
+      {
+        "i": 1,
+        "distance": 2667,
+        "duration": 617,
+        "summary": "",
+        "polyline_differs_from_route0": true
+      },
+      {
+        "i": 2,
+        "distance": 2798,
+        "duration": 667,
+        "summary": "",
+        "polyline_differs_from_route0": true
+      }
+    ],
+    "changed_vs_basic": true
+  },
+  "traffic": {
+    "http": 200,
+    "status_field": "SUCCESS",
+    "top_keys": [
+      "status",
+      "geocoded_waypoints",
+      "routes",
+      "source_from"
+    ],
+    "route_count": 1,
+    "route_keys": [
+      "summary",
+      "legs",
+      "overview_polyline",
+      "travel_advisory",
+      "bounds",
+      "copyrights",
+      "warnings"
+    ],
+    "traffic_fields": [],
+    "fields_added_vs_basic": [],
+    "changed_vs_basic": true
+  },
+  "overview_full": {
+    "http": 200,
+    "status_field": "SUCCESS",
+    "top_keys": [
+      "status",
+      "geocoded_waypoints",
+      "routes",
+      "source_from"
+    ],
+    "route_count": 1,
+    "route_keys": [
+      "summary",
+      "legs",
+      "overview_polyline",
+      "travel_advisory",
+      "bounds",
+      "copyrights",
+      "warnings"
+    ],
+    "changed_vs_basic": false
+  },
+  "main_road_preference": "not tested: no official avoid/prefer-main-road parameter was documented; re-run with --probe-unofficial to test route_preference"
+}
