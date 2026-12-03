@@ -395,3 +395,129 @@ Remaining limitations:
 Phase 4 implementation and testing are complete.
 Final Git commit and push are pending.
 
+
+
+## Phase 5.1 - Route Segment Representation and Normalization
+
+Status: COMPLETE. Baseline checkpoint: 90ce905.
+
+### Implementation
+- Added matchway-backend/app/services/route_segments.py.
+- `RoadSegment` (frozen): index, start, end, length_m, bearing_deg,
+  cumulative_start_m, cumulative_end_m, source.
+- `SegmentSource` (frozen): start_point_index, end_point_index
+  (positions in the original input line), leg_index (Ola leg, or None
+  for plain point lists). This is the reference back to the Phase 2 geometry.
+- `RouteSegments` (frozen): segments, normalized points, total_length_m,
+  removed_points; `to_dict()` is JSON-safe.
+- `build_route_segments(route)` accepts a Phase 2 `RouteGeometry` or a list
+  of (lat, lon) pairs. `normalize_route_points()` is the validation step.
+- `bearing_deg()`: initial bearing, degrees clockwise from north, [0, 360).
+- Reused `haversine_m` (app/engine/kd_tree.py) and `RouteGeometry` /
+  leg indices (route_geometry.py). No new data structure, no new library.
+
+### Normalization rules
+- Rejects: non-iterable / string / dict input, fewer than 2 points, points that
+  are not (lat, lon) pairs, non-numbers, booleans, NaN, infinity, latitude
+  outside [-90, 90], longitude outside [-180, 180], more than 100,000 points,
+  all points identical, RouteGeometry legs that lie outside the line.
+- Drops a point only when it is exactly the same place as the previous kept
+  point (zero length has no bearing). Nothing else is merged, smoothed or
+  interpolated. A return to an earlier place later in the route is kept.
+- Errors are `RouteSegmentError` (a ValueError) with a `code`.
+
+### Decisions
+- Lengths are measured along the drawn line (haversine), not copied from Ola,
+  so cumulative distance is consistent with the segments. Total agrees with
+  Ola's distance within Phase 2's tolerance (checked in tests).
+- Segment leg = the leg containing the segment's start point; a shared cut
+  point belongs to the next leg.
+- Tiny segments are kept (no minimum length). Their bearing is noisy at 1 m
+  polyline precision; Phase 5.3 direction matching must use an angle tolerance.
+- road_quality.py has its own private bearing helper inside
+  `geometry_bends_per_km`; left untouched to avoid regressions.
+
+### Tests
+- Added matchway-backend/tests/test_route_segments.py (60 tests): bearings on
+  all compass directions and across the antimeridian, field values, duplicate
+  removal and source indices, immutability, 26 malformed-input cases, point
+  limit, and the two saved real Ola routes (1 leg and 4 legs: continuity,
+  cumulative distance, leg mapping, length vs Ola).
+- No network, no live API calls.
+
+### Verification
+- New tests: 60 passed.
+- Sandbox full suite (Python 3.12, latest packages): 492 passed, 4 failed.
+  The 4 failures are in the known pre-existing list (test_driver_offer,
+  test_profile_documents x2, test_trip_history).
+- Local baseline is 429 passed / 7 failed; the expected local result is
+  489 passed / 7 failed. Please run `python -m pytest` locally to confirm.
+
+### Limitations
+- Not wired into any endpoint or matching code.
+- No spatial index and no overlap or direction matching yet (5.2 / 5.3).
+- Very long routes are limited to 100,000 points.
+
+### Next
+Phase 5.2 (not started).
+
+## Phase 5 - Dynamic Road Overlap Calculation
+Status: IN PROGRESS.
+
+### Phase 5.1 - Route Segment Representation and Normalization
+Status: COMPLETE.
+
+Implementation:
+- Added app/services/route_segments.py.
+- Added tests/test_route_segments.py.
+- Reused existing geographic distance utilities.
+- Implemented immutable road segment representation.
+- Implemented coordinate validation and normalization.
+- Implemented consecutive duplicate removal.
+- Preserved route order, direction, turns and loops.
+- Implemented configurable great-circle subdivision.
+- Implemented bearing and cumulative distance calculation.
+- Preserved original geometry and Ola leg references.
+- Corrected duplicate handling at leg boundaries.
+- Implemented efficient ordered leg traversal.
+- Added segment allocation limits.
+- Preserved separate Ola-reported and geometry distances.
+
+Default configuration:
+- Maximum segment length: 20 metres.
+- Maximum input points: 100000.
+- Maximum generated segments: 100000.
+
+Complexity:
+- Time: O(P + L + S).
+- Space: O(P + L + S).
+- P = input points.
+- L = route legs.
+- S = generated segments.
+
+Local unit testing:
+- 129 passed.
+- 0 failed.
+- Execution time: 0.40 seconds.
+
+Full regression testing:
+- 558 passed.
+- 7 failed.
+- 4 warnings.
+- Execution time: 4.33 seconds.
+- All seven failures match the previous baseline.
+- New regression failures: 0.
+
+Remaining limitations:
+- Very short segments may have unreliable bearings.
+- Subdivision cannot recover missing road curvature.
+- Malformed leg gaps may leave missing leg references.
+- Geometry alone cannot reliably distinguish every
+  pair of closely spaced parallel roads.
+- Seven pre-existing test failures remain unresolved.
+- Spatial indexing and overlap matching are not yet implemented.
+- No live matching engine integration.
+
+Phase 5.1 implementation and local testing are complete.
+Next: Phase 5.2 - Spatial Indexing.
+
