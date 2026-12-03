@@ -37,6 +37,7 @@ function Avatar({ name, userId, token }) {
 
 export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh, roomId, riderId, busy, onCancel, onReady }) {
   const [drivers, setDrivers] = useState(null);   // { count, radius_km }
+  const [nearby, setNearby] = useState(null);     // [{ radius_m: 10, count }, { radius_m: 20, ... }, { radius_m: 50, ... }]
   const [confirming, setConfirming] = useState(false);   // the "Cancel this ride?" sheet
   const pulse = useRef(new Animated.Value(0)).current;
   const [room, setRoom] = useState(null);     // group status from the server
@@ -104,6 +105,22 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
     }
   }
 
+  // riders waiting close to me (within 10 / 20 / 50 m): ask again every 3 seconds
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      try {
+        const res = await api.get(`/riders/${riderId}/nearby`);
+        if (alive) setNearby(res.data.tiers);
+      } catch (e) {
+        // keep the last numbers if the network blinks
+      }
+    }
+    load();
+    const t = setInterval(load, 3000);
+    return () => { alive = false; clearInterval(t); };
+  }, [riderId]);
+
   // soft pulsing ring while we wait
   useEffect(() => {
     const loop = Animated.loop(
@@ -148,6 +165,15 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
     }
   }
 
+  // "5 people in 10m range": the tightest range that has somebody in it
+  let nearLine = 'Checking who is around you…';
+  if (nearby) {
+    const hit = nearby.find((t) => t.count > 0);
+    nearLine = hit
+      ? `${hit.count} ${hit.count === 1 ? 'person' : 'people'} in ${hit.radius_m}m range`
+      : `No one within ${nearby[nearby.length - 1].radius_m}m yet`;
+  }
+
   const members = room ? room.members : [];
   const cap = room ? room.capacity : 1;
   const n = members.length;
@@ -178,6 +204,16 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
           <Animated.View style={[s.ring, ring]} />
           <View style={s.core}><View style={s.coreDot} /></View>
         </View>
+        <Text style={s.nearLine}>{nearLine}</Text>
+        {nearby ? (
+          <View style={s.rangeRow}>
+            {nearby.map((t) => (
+              <View key={t.radius_m} style={[s.rangeChip, t.count > 0 && s.rangeChipOn]}>
+                <Text style={[s.rangeText, t.count > 0 && s.rangeTextOn]}>{t.radius_m}m · {t.count}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <Text style={s.title}>Waiting for peers on the same way</Text>
         <Text style={s.sub}>We will group you with riders heading the same direction.</Text>
       </View>
@@ -319,6 +355,12 @@ const s = StyleSheet.create({
   ring: { position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: C.yellow },
   core: { width: 54, height: 54, borderRadius: 27, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' },
   coreDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.bg },
+  nearLine: { color: C.yellow, fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  rangeRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 8, marginBottom: 14 },
+  rangeChip: { borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginHorizontal: 4 },
+  rangeChipOn: { borderColor: C.yellow, backgroundColor: 'rgba(255,200,0,0.14)' },
+  rangeText: { color: C.muted, fontSize: 12, fontWeight: '700' },
+  rangeTextOn: { color: C.yellow },
   title: { color: C.text, fontSize: 22, fontWeight: '800', textAlign: 'center' },
   sub: { color: C.muted, fontSize: 14, textAlign: 'center', marginTop: 6 },
 

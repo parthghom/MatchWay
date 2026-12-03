@@ -1,7 +1,8 @@
 # RideService is the central orchestrator for the MatchWay system.
 # The lifecycle follows this order:
 # 1. request: Rider enters system -> placed in VirtualRoom -> matches found.
-# 2. room: Compatible riders grouped by destination, vehicle, and time window.
+# 2. room: Compatible riders grouped by vehicle and time window, and by DISTANCE: pickups within
+#    10 / 20 / 50 m of each other and drops within 100 m (no exact-coordinate match needed).
 # 3. matches: Potential partners found via Trie and IntervalTree.
 # 4. confirm: Room closed -> driver dispatched via DriverDispatcher.
 # 5. driver dispatch: Nearest free driver is OFFERED the ride (30 s to accept).
@@ -18,7 +19,8 @@ import math
 import time
 
 from app.engine.hash_map import HashMap
-from app.engine.virtual_rooms import RoomManager
+from app.engine.virtual_rooms import RoomManager, PICKUP_TIERS_M
+from app.engine.nearby_index import NearbyIndex
 from app.engine.matching_engine import MatchingEngine
 from app.engine.driver_dispatch import DriverDispatcher
 from app.engine.reviews import ReviewService
@@ -73,6 +75,7 @@ class RideService:
     def __init__(self, dispatcher):
         self.dispatcher = dispatcher
         self.room_manager = RoomManager()
+        self.nearby = NearbyIndex()      # waiting riders by pickup position (for "N people in 10 m")
         self.engine = MatchingEngine()
         self.reviews = ReviewService()
         self.otp_service = OTPService()
@@ -124,13 +127,19 @@ class RideService:
         # 2. Register in MatchingEngine
         self.engine.register(rider, request, route)
 
-        # 3. Assign to room
+        # 3. Assign to room: by distance (pickup tiers, drop radius), not by exact place name
+        drop = (drop_lat, drop_lon) if drop_lat is not None and drop_lon is not None else None
         room = self.room_manager.assign(
-            rider, request, is_blocked=self._blocked, score_of=self.rating_of, max_gap=MAX_RATING_GAP)
+            rider, request, is_blocked=self._blocked, score_of=self.rating_of, max_gap=MAX_RATING_GAP,
+            pickup=(pickup_lat, pickup_lon), drop=drop)
         self.rooms_by_id.put(room.room_id, room)
+        self.nearby.add(rider.id, pickup_lat, pickup_lon)
 
-        # 4. Find compatible matches
-        all_matches = self.engine.find_matches(rider.id, min_shared_stops=2)
+        # 4. Find compatible matches: the riders already sharing this room are the close ones
+        all_matches = []
+        for member_rider, _ in room.members:
+            if member_rider.id != rider.id:
+                all_matches.append(member_rider.id)
         # Filter matches based on blocking
         filtered_matches = []
         for mid in all_matches:
@@ -158,9 +167,31 @@ class RideService:
 
         self.engine.unregister(rider_id)
         self.room_manager.remove(rider_id, record.request)
+        self.nearby.remove(rider_id)
         self.riders.remove(rider_id)
         if self.votes.contains(rider_id):
             self.votes.remove(rider_id)
+
+    def people_nearby(self, rider_id):
+        """How many other waiting riders (same flow and vehicle, room still open) have their pickup
+        within 10 / 20 / 50 m of this rider. Returns [{"radius_m": 10, "count": n}, ...]."""
+        if not self.riders.contains(rider_id):
+            raise KeyError(f"Rider {rider_id} has no request")
+        me = self.riders.get(rider_id)
+        counts = [0] * len(PICKUP_TIERS_M)
+        for dist, other_id in self.nearby.within(me.pickup_lat, me.pickup_lon, PICKUP_TIERS_M[-1]):
+            if other_id == rider_id or not self.riders.contains(other_id):
+                continue
+            other = self.riders.get(other_id)
+            if other.request.flow != me.request.flow or other.request.vehicle_type != me.request.vehicle_type:
+                continue
+            room = self.room_of(other_id)
+            if room is None or room.closed:
+                continue
+            for i in range(len(PICKUP_TIERS_M)):
+                if dist <= PICKUP_TIERS_M[i]:
+                    counts[i] += 1
+        return [{"radius_m": PICKUP_TIERS_M[i], "count": counts[i]} for i in range(len(PICKUP_TIERS_M))]
 
     def set_rider_user(self, rider_id, user_id):
         self.user_of_rider.put(rider_id, user_id)
@@ -419,6 +450,7 @@ class RideService:
         # Unregister riders
         for rider_id in ride.rider_ids:
             self.engine.unregister(rider_id)
+            self.nearby.remove(rider_id)
             # Remove rider request from room manager
             # We need to find the request for this rider in the Riders map
             record = self.riders.get(rider_id)

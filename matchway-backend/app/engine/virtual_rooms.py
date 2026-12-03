@@ -4,9 +4,16 @@
 # creating small "virtual" groups that can be matched with a single driver.
 
 from app.engine.hash_map import HashMap
+from app.engine.kd_tree import haversine_m
 from app.models.rider import Rider
 from app.models.ride_request import RideRequest
 from app.models.constants import VEHICLE_CAPACITY
+
+# How close riders must be to share a room. The closest group always wins: a room whose riders
+# are all within 10 m of each other is chosen before one that needs 20 m, then 50 m.
+PICKUP_TIERS_M = (10, 20, 50)    # pickup points: the widest tier is the hard limit
+DROP_RADIUS_M = 100              # drop points must be within this many metres of each other
+
 
 class VirtualRoom:
     def __init__(self, room_id, vehicle_type):
@@ -78,16 +85,47 @@ class VirtualRoom:
 class RoomManager:
     def __init__(self):
         # Key: flow|dest|vehicle -> Value: list of VirtualRoom
+        # (riders sent WITH coordinates use the key flow|vehicle|geo instead, see assign)
         self.rooms_map = HashMap()
+        self.places = HashMap()     # rider_id -> (pickup, drop) coordinates, for riders placed by location
         self.room_counter = 0
 
-    def assign(self, rider, request, is_blocked=None, score_of=None, max_gap=None):
+    def _closeness(self, room, pickup, drop):
+        """How close this rider's pickup is to the room, as the widest gap to any member (metres),
+        or None when somebody is too far away (pickup beyond the widest tier, drop beyond the drop
+        radius) or has no coordinates to compare with."""
+        worst = 0.0
+        for member_rider, _ in room.members:
+            if not self.places.contains(member_rider.id):
+                return None
+            their_pickup, their_drop = self.places.get(member_rider.id)
+            d = haversine_m(pickup[0], pickup[1], their_pickup[0], their_pickup[1])
+            if d > PICKUP_TIERS_M[-1]:
+                return None
+            if d > worst:
+                worst = d
+            if drop is not None and their_drop is not None:
+                if haversine_m(drop[0], drop[1], their_drop[0], their_drop[1]) > DROP_RADIUS_M:
+                    return None
+        return worst
+
+    def _tier(self, metres):
+        for tier in PICKUP_TIERS_M:
+            if metres <= tier:
+                return tier
+        return PICKUP_TIERS_M[-1]
+
+    def assign(self, rider, request, is_blocked=None, score_of=None, max_gap=None, pickup=None, drop=None):
         """Puts the rider in the best room.
         - is_blocked(a, b): rooms that hold somebody blocked with this rider are skipped.
         - score_of(rider_id): the rider's EMA rating. When given, the room whose riders are
           rated closest to this rider wins (good riders end up with good riders), and a room is
-          refused if any member is further away than max_gap rating points."""
-        key = f"{request.flow}|{request.destination}|{request.vehicle_type}"
+          refused if any member is further away than max_gap rating points.
+        - pickup / drop: (lat, lon) of the rider. When pickup is given, rooms are not matched by the
+          destination NAME any more but by distance: every member's pickup must be within the widest
+          tier (50 m) and every drop within DROP_RADIUS_M. The closest room wins, then the best rating."""
+        geo = pickup is not None
+        key = self._key(request, geo)
 
         # Get rooms for this key or empty list
         rooms = []
@@ -97,9 +135,16 @@ class RoomManager:
         # Try to find an existing room that fits
         best_room = None
         best_gap = None
+        best_tier = None
         for room in rooms:
             if not room.can_join(rider, request):
                 continue
+            tier = None
+            if geo:
+                metres = self._closeness(room, pickup, drop)
+                if metres is None:
+                    continue
+                tier = self._tier(metres)
             if is_blocked is not None:
                 # Skip room if rider is blocked by ANY member
                 blocked = False
@@ -124,10 +169,19 @@ class RoomManager:
                     continue
                 gap = abs(total / len(room.members) - mine)
 
-            # strictly smaller: on a tie the older room keeps winning (the old behaviour)
-            if best_room is None or gap < best_gap:
+            # nearer tier first, then the closer rating; on a full tie the older room keeps winning
+            better = best_room is None
+            if not better and geo and tier < best_tier:
+                better = True
+            elif not better and (not geo or tier == best_tier) and gap < best_gap:
+                better = True
+            if better:
                 best_room = room
                 best_gap = gap
+                best_tier = tier
+
+        if geo:
+            self.places.put(rider.id, (pickup, drop))
 
         if best_room is not None:
             best_room.add(rider, request)
@@ -143,8 +197,16 @@ class RoomManager:
         self.rooms_map.put(key, rooms)
         return new_room
 
+    def _key(self, request, geo):
+        if geo:
+            return f"{request.flow}|{request.vehicle_type}|geo"
+        return f"{request.flow}|{request.destination}|{request.vehicle_type}"
+
     def remove(self, rider_id, request):
-        key = f"{request.flow}|{request.destination}|{request.vehicle_type}"
+        geo = self.places.contains(rider_id)
+        if geo:
+            self.places.remove(rider_id)
+        key = self._key(request, geo)
         if not self.rooms_map.contains(key):
             return
 

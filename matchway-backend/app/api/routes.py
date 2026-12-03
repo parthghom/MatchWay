@@ -120,6 +120,14 @@ async def room_status(room_id: str):
     except KeyError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
+@router.get("/riders/{rider_id}/nearby")
+async def riders_nearby(rider_id: str):
+    """\"5 people in 10 m range\": waiting riders around this rider's pickup, for 10 / 20 / 50 m."""
+    try:
+        return {"tiers": state.current.rides.people_nearby(rider_id)}
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
 @router.post("/rooms/continue")
 async def room_continue(payload: ContinueRequest):
     try:
