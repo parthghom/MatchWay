@@ -276,3 +276,50 @@ Status: Implemented and smoke-tested.
 - Full regression testing has not yet been performed.
 - Seven pre-existing failures remain unresolved.
 
+
+### Phase 4.3 - Ola Maps Cache Integration
+Status: Implemented, reviewed and locally smoke-tested.
+
+- Integrated shared RouteCache into ola_maps.py
+  and ola_places.py.
+- Added endpoint-specific cache keys.
+- Distinguished omitted and explicit routing options.
+- Implemented single-flight request handling using
+  the existing custom HashMap.
+- Corrected cache lookup and in-flight registration
+  race condition.
+- Added validation of every returned route and leg.
+- Added encoded polyline validation before caching.
+- Preserved credential validation and public signatures.
+- Preserved existing parser behaviour.
+
+### Local Verification
+- All three module imports passed.
+- Shared cache initialization passed.
+- Three simulated routing requests generated
+  exactly one HTTP call.
+- Cache hits: 2.
+- Cache misses: 1.
+- Cached entries: 1.
+- Remaining in-flight entries: 0.
+- No live Ola Maps API requests were made.
+
+### Modified Files
+- matchway-backend/app/services/route_cache.py
+- matchway-backend/app/services/ola_maps.py
+- matchway-backend/app/services/ola_places.py
+
+### Remaining Limitations
+- Comprehensive concurrency testing is pending.
+- Shared cache isolation between tests is required.
+- Responses without valid polylines are not cached.
+- Concurrent invalidation during an active fetch
+  is not explicitly handled.
+- Full regression testing is pending.
+- Seven pre-existing regression failures remain unresolved.
+
+### Next Phase
+Phase 4.4 - Comprehensive offline cache testing.
+
+Phase 4 remains in progress.
+

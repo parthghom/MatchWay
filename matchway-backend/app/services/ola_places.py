@@ -10,6 +10,7 @@ import os
 import urllib.parse
 from app.engine.fare import distance_km
 import urllib.request
+from app.services.route_cache import cached_directions
 
 BASE = "https://api.olamaps.io"
 
@@ -232,4 +233,9 @@ def route_line(o_lat, o_lon, d_lat, d_lon, http_post=None):
     http_post = http_post or _http_post
     params = {"origin": f"{o_lat},{o_lon}", "destination": f"{d_lat},{d_lon}", "api_key": key}
     url = f"{BASE}/routing/v1/directions?" + urllib.parse.urlencode(params)
-    return parse_route_line(http_post(url, {"X-Request-Id": "matchway-route"}))
+    # Key already checked above, so a cache hit never skips the credential check.
+    data = cached_directions(
+        o_lat, o_lon, d_lat, d_lon,
+        fetch=lambda: http_post(url, {"X-Request-Id": "matchway-route"}),
+        validate=parse_route_line)
+    return parse_route_line(data)

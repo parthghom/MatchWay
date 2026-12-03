@@ -2,6 +2,8 @@ import urllib.request
 import json
 import os
 
+from app.services.route_cache import cached_directions
+
 def parse_route(response_json):
     """Parses Ola Maps routing response to extract distance and duration."""
     if not response_json or response_json.get("status") != "SUCCESS":
@@ -55,5 +57,9 @@ def route_distance_km(origin_lat, origin_lng, dest_lat, dest_lng, http_post=None
 
     headers = {"X-Request-Id": "matchway-request"}
 
-    response_json = http_post(url, headers)
+    # Credentials were checked above, so a cache hit never skips that check.
+    # Only a response that parse_route accepts (and is structurally valid) is cached.
+    response_json = cached_directions(
+        origin_lat, origin_lng, dest_lat, dest_lng,
+        fetch=lambda: http_post(url, headers), validate=parse_route)
     return parse_route(response_json)
