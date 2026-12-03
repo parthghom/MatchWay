@@ -9,3 +9,6 @@ venv/
 .venv/
 dist/
 build/
+
+# Root-level APK files
+/*.apk
