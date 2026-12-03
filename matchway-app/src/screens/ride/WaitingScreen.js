@@ -43,6 +43,28 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
   const [token, setToken] = useState('');
   const [voting, setVoting] = useState(false);
   const readyDone = useRef(false);
+  const flash = useRef(new Animated.Value(0)).current;   // 1 = bright glow, fades back to 0
+  const lastFareText = useRef(null);                      // fare text shown on the previous render
+
+  // The fare shown is live: with 2 or more riders in the room it is the server's exact share
+  // (full fare / riders), so everybody already in the room sees it change when someone joins.
+  // Alone, we still show the range we got when booking.
+  const liveShare = room && room.members.length >= 2 && typeof room.exact_share === 'number'
+    ? room.exact_share : null;
+  const fareText = liveShare !== null
+    ? rupee(liveShare)
+    : (Math.round(fareLow) === Math.round(fareHigh) ? rupee(fareHigh) : `${rupee(fareLow)} – ${rupee(fareHigh)}`);
+
+  // glow whenever the fare text changes (skipped until the first status arrives)
+  useEffect(() => {
+    if (!room) return;
+    if (lastFareText.current !== null && lastFareText.current !== fareText) {
+      flash.stopAnimation();
+      flash.setValue(1);
+      Animated.timing(flash, { toValue: 0, duration: 1600, useNativeDriver: false }).start();
+    }
+    lastFareText.current = fareText;
+  }, [fareText, room, flash]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setToken(data.session ? data.session.access_token : ''));
@@ -180,12 +202,25 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
           </View>
         </View>
         <View style={s.divider} />
-        <View style={s.fareRow}>
-          <Text style={s.label}>Approx. fare</Text>
-          <Text style={s.fare}>
-            {Math.round(fareLow) === Math.round(fareHigh) ? rupee(fareHigh) : `${rupee(fareLow)} – ${rupee(fareHigh)}`}
-          </Text>
-        </View>
+        <Animated.View
+          style={[
+            s.fareRow,
+            {
+              backgroundColor: flash.interpolate({ inputRange: [0, 1], outputRange: ['rgba(255,200,0,0)', 'rgba(255,200,0,0.28)'] }),
+              shadowOpacity: flash.interpolate({ inputRange: [0, 1], outputRange: [0, 0.9] }),
+            },
+          ]}
+        >
+          <Text style={s.label}>{liveShare !== null ? 'Your fare' : 'Approx. fare'}</Text>
+          <Animated.Text
+            style={[
+              s.fare,
+              { transform: [{ scale: flash.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }] },
+            ]}
+          >
+            {fareText}
+          </Animated.Text>
+        </Animated.View>
         <Text style={s.hint}>The more riders join, the lower your fare.</Text>
       </View>
 
@@ -295,7 +330,11 @@ const s = StyleSheet.create({
   label: { color: C.muted, fontSize: 12 },
   place: { color: C.text, fontSize: 16, fontWeight: '600', marginTop: 2 },
   divider: { height: 1, backgroundColor: C.line, marginVertical: 14 },
-  fareRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  fareRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, marginHorizontal: -10,
+    shadowColor: '#FFC800', shadowOffset: { width: 0, height: 0 }, shadowRadius: 14, elevation: 0,
+  },
   fare: { color: C.yellow, fontSize: 24, fontWeight: '800' },
   hint: { color: C.muted, fontSize: 12, marginTop: 6 },
   driverLine: { color: C.text, fontSize: 17, fontWeight: '700' },
