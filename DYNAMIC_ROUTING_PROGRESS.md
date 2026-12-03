@@ -521,3 +521,83 @@ Remaining limitations:
 Phase 5.1 implementation and local testing are complete.
 Next: Phase 5.2 - Spatial Indexing.
 
+
+### Phase 5.2–5.6 — Spatial index and geometric road overlap
+Implementation complete; local regression and Git checkpoint pending.
+- app/engine/segment_spatial_index.py: custom HashMap-backed 3D grid in
+  Earth-centred Cartesian metres, 50 m cells, conservative arc bounding boxes,
+  deterministic candidate order, no duplicate cell hits. Repeated input entries
+  remain distinct traversal occurrences. Handles longitude seams and poles.
+  Query default 25 m; overlap uses its own stricter 8 m tolerance.
+- app/services/road_overlap.py: calculate_overlap(route_a, route_b, config=None)
+  accepts ordered points, RouteGeometry or RouteSegments. Rebuilds canonical
+  20 m segments. Clips chord projections to distance and direction tolerances,
+  allocates unused fractional intervals on both routes, and takes the smaller
+  of two directional greedy allocations for symmetry. Shared distance divided
+  by shorter geometry length, multiplied by 100; threshold defaults to 70%.
+  Configurable distance (8 m), angle (25 degrees), threshold, grid size,
+  candidate-pair and interval-operation limits. Invalid input raises ValueError
+  or RouteSegmentError; no silent truncation.
+- tests/test_road_overlap.py: 56 offline cases including partial overlap,
+  threshold, reversed direction, perpendicular crossings, repeated traversal,
+  different sampling, parallel offsets, resource limits, antimeridian, poles,
+  randomized sampled candidate checks and both saved Ola fixtures.
+
+Complexity and limitations:
+- Grid build expected O(N + E) hash operations, E cell entries; memory O(N+E).
+  Query expected O(C+H+K log K), C visited cells, H bucket hits, K unique
+  candidates; hash collisions and dense cells can degrade performance.
+- Overlap performs two indexed passes. Candidate and interval fragmentation
+  costs depend on geometry; interval subtraction scans free interval lists.
+  Worst case is not subquadratic. Resource limits reject excessive workloads.
+- ECEF arc bounding boxes are conservative for non-antipodal minor arcs;
+  very large extents can exceed grid resource limits. Chord matching is an
+  approximation for short segments, not a road-ID or lane-level test.
+- Nearby parallel roads within tolerance and shallow-angle crossings can
+  match. Greedy allocation can undercount ambiguous loops and does not enforce
+  global route order. No optimal sequence alignment or road identity guarantee.
+- Repeated traversal occurrences can match distinct occurrences on the other
+  route, but each interval on either route is allocated at most once per pass.
+- No live API calls, new dependencies, fare changes or matching integration.
+
+### Phase 5.7–5.9 — Verification and checkpoint
+- Sandbox targeted tests: 185 passed (129 existing + 56 new).
+- Sandbox full suite blocked by missing existing supabase dependency; no install.
+- Comparable partial baseline: 463 passed, 1 failed, 14 collection errors.
+- Comparable partial after changes: 519 passed, 1 failed, 14 collection errors.
+  Failure and collection error identities unchanged; missing supabase.
+- Local expected full suite: 614 passed, 7 pre-existing failures, 4 warnings.
+  This is an expectation, not a verified local result.
+- Local full regression, commit and push pending. Do not begin Phase 6 yet.
+
+### Phase 5 - Final Local Regression Verification
+
+Status: IMPLEMENTATION AND TESTING COMPLETE.
+
+Targeted Phase 5 tests:
+- Phase 5.1 tests: 129.
+- New spatial indexing and overlap tests: 56.
+- Total: 185 passed.
+- Failed: 0.
+- Execution time: 2.51 seconds.
+
+Full local regression:
+- Previous baseline: 558 passed, 7 failed.
+- Current result: 614 passed, 7 failed.
+- Warnings: 4.
+- Total tests: 621.
+- Execution time: 5.22 seconds.
+- All seven failures match the previous baseline.
+- New regression failures: 0.
+
+Phase 5 implementation is locally verified.
+
+Remaining limitations:
+- Seven pre-existing test failures remain unresolved.
+- Geometric overlap cannot guarantee road identity.
+- Distance and direction tolerances require practical calibration.
+- Greedy interval allocation may underestimate complex overlaps.
+- Live rider matching integration is pending Phase 6.
+
+Next: Phase 6 - Dynamic Matching Engine Integration.
+
