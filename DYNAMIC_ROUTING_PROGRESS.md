@@ -323,3 +323,75 @@ Phase 4.4 - Comprehensive offline cache testing.
 
 Phase 4 remains in progress.
 
+
+### Phase 4.4 - Comprehensive Offline Testing
+Status: COMPLETE.
+
+- Added test_lru_cache.py.
+- Added test_route_cache.py.
+- Updated conftest.py for shared cache isolation.
+- Verified LRU insertion, retrieval and eviction.
+- Verified 3000 randomized LRU operations.
+- Verified concurrent cache operations.
+- Verified route key generation and normalization.
+- Verified TTL expiration and deep-copy protection.
+- Verified single-flight concurrency.
+- Verified failed request recovery.
+- Verified shared Ola Maps cache integration.
+- Verified malformed response rejection.
+- Verified credential validation with a warm cache.
+- All 83 new tests passed locally in 0.26 seconds.
+- No production code changes during this subphase.
+
+### Phase 4.5 - Full Regression Testing
+Status: COMPLETE.
+
+Previous baseline:
+- 346 passed.
+- 7 failed.
+- 4 warnings.
+
+Current results:
+- 429 passed.
+- 7 failed.
+- 4 warnings.
+- Execution time: 3.39 seconds.
+
+All seven failures match the previous baseline
+in test identity and error behaviour.
+
+New tests passed: 83.
+New regression failures: 0.
+
+### Phase 4.6 - Final Documentation
+Status: COMPLETE.
+
+Phase 4 deliverables:
+- Custom LRU cache using existing HashMap.
+- Manually implemented doubly linked list.
+- Deterministic route-specific cache keys.
+- Configurable capacity and TTL.
+- Shared Ola Maps routing response cache.
+- Single-flight concurrent request handling.
+- Complete route and leg cache validation.
+- Encoded polyline validation.
+- Comprehensive offline test coverage.
+- Regression verification.
+
+Default configuration:
+- Maximum cached entries: 512.
+- TTL: 300 seconds.
+- Coordinate precision: 6 decimal places.
+
+Remaining limitations:
+- Expired entries are removed lazily.
+- Cache is process-local and non-persistent.
+- Concurrent invalidation during an active fetch
+  is not explicitly handled.
+- Responses without valid polylines are not cached.
+- Seven pre-existing regression failures remain.
+- Live API cache integration has not been tested.
+
+Phase 4 implementation and testing are complete.
+Final Git commit and push are pending.
+
