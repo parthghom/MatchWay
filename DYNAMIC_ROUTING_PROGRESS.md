@@ -232,3 +232,47 @@ Status: Implementation and testing complete.
 Phase 3 implementation and testing are complete.
 Git commit and push are pending.
 
+
+## Phase 4 - Route Caching (In Progress)
+
+### Phase 4.1 - Core LRU Cache
+Status: Implemented and smoke-tested.
+- Reused existing custom HashMap.
+- Implemented manual doubly linked list.
+- Added bounded LRU eviction.
+- Added thread synchronization.
+- Local insertion, retrieval, ordering and eviction
+  verification passed.
+
+### Phase 4.2 - Route Keys and Expiration
+Status: Implemented and smoke-tested.
+- Added deterministic route cache keys.
+- Preserved route direction and waypoint order.
+- Added coordinate normalization.
+- Added configurable TTL expiration.
+- Default capacity: 512 entries.
+- Default TTL: 300 seconds.
+- Default coordinate precision: 6 decimal places.
+- Added deep copying and cache statistics.
+- Local retrieval, expiration and statistics
+  verification passed.
+
+### Files Added
+- matchway-backend/app/engine/lru_cache.py
+- matchway-backend/app/services/route_cache.py
+
+### Pending
+- Phase 4.3: Ola Maps integration.
+- Phase 4.4: Comprehensive offline unit testing.
+- Phase 4.5: Full regression testing.
+- Phase 4.6: Final progress documentation.
+- Phase 4.7: Final commit and push.
+
+### Limitations
+- Expired entries are removed on access.
+- Concurrent operation testing is pending.
+- Duplicate simultaneous API requests must be
+  addressed during integration.
+- Full regression testing has not yet been performed.
+- Seven pre-existing failures remain unresolved.
+
