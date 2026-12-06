@@ -15,7 +15,6 @@ import { useLocation } from '../../location';
 import { RADIUS_KM, distanceKm, dropTime } from '../../geo';
 import { loadRecents, saveRecent } from '../../recents';
 import OlaMap from '../../components/OlaMap';
-import { RatingPill } from '../../components/RatingCard';
 import { SearchIcon, ClockIcon, TargetIcon, BackArrow, ProfileIcon } from '../../components/icons';
 import SearchScreen from './SearchScreen';
 
@@ -103,19 +102,8 @@ export default function BookRide({ gender, busy, onBook, onProfile, onStage, vis
   }
 
   // ---- pick on map ----------------------------------------------------
-  function startPick(target) {
-    setPickTarget(target);
-    const start = target === 'pickup' && customPickup ? customPickup : user;
-    setCenter(start ? { lat: start.lat, lon: start.lon } : null);
-    setCenterAddr(''); setCenterLabel('');
-    setStage('pick');
-    if (start) mapRef.current && mapRef.current.flyTo(start.lat, start.lon, 16);
-  }
-
-  const onMoved = useCallback((c) => {
-    setMoving(false);
-    if (stage !== 'pick') return;
-    setCenter(c);
+  // name the spot under the pin (used when the picker opens and after every drag)
+  const lookup = useCallback((c) => {
     setCenterAddr(''); setCenterLabel('');
     const mine = ++geoSeq.current;
     api.get('/maps/reverse', { params: { lat: c.lat, lon: c.lon } })
@@ -125,7 +113,27 @@ export default function BookRide({ gender, busy, onBook, onProfile, onStage, vis
         setCenterLabel(res.data.label || '');
       })
       .catch(() => { if (mine === geoSeq.current) { setCenterAddr(''); setCenterLabel(''); } });
-  }, [stage]);
+  }, []);
+
+  function startPick(target) {
+    setPickTarget(target);
+    const start = target === 'pickup' && customPickup ? customPickup : user;
+    setCenter(start ? { lat: start.lat, lon: start.lon } : null);
+    setStage('pick');
+    if (start) {
+      lookup(start);   // the map may not "move" if it is already there, so name the spot now
+      mapRef.current && mapRef.current.flyTo(start.lat, start.lon, 16);
+    } else {
+      setCenterAddr(''); setCenterLabel('');
+    }
+  }
+
+  const onMoved = useCallback((c) => {
+    setMoving(false);
+    if (stage !== 'pick') return;
+    setCenter(c);
+    lookup(c);
+  }, [stage, lookup]);
 
   const pickDistance = center && user ? distanceKm(user.lat, user.lon, center.lat, center.lon) : 0;
   const pickTooFar = pickDistance > RADIUS_KM;
@@ -211,6 +219,7 @@ export default function BookRide({ gender, busy, onBook, onProfile, onStage, vis
         spots={stage === 'home' || stage === 'pick' ? spots : null}
         route={stage === 'options' && info ? info.points : null}
         fitPad={FIT_PAD}
+        pin={stage === 'pick'}
         onMoved={onMoved}
         onMoveStart={() => setMoving(true)}
         visible={visible}
@@ -240,15 +249,7 @@ export default function BookRide({ gender, busy, onBook, onProfile, onStage, vis
           </>
         )}
 
-        {stage === 'pick' && (
-          <View pointerEvents="none" style={s.pinWrap}>
-            <View style={[s.pinHead, moving && { transform: [{ translateY: -10 }] }]}>
-              <View style={s.pinDot} />
-            </View>
-            <View style={s.pinStem} />
-            <View style={s.pinShadow} />
-          </View>
-        )}
+
       {/* PICK ON MAP */}
       {stage === 'pick' && (
         <>
@@ -379,6 +380,7 @@ export default function BookRide({ gender, busy, onBook, onProfile, onStage, vis
           onBack={() => setStage('home')}
           onSelect={selectDrop}
           pickup={customPickup}
+          onPickup={setCustomPickup}
           onPickOnMap={startPick}
         />
       )}
@@ -391,7 +393,6 @@ export default function BookRide({ gender, busy, onBook, onProfile, onStage, vis
             <View style={s.headerRow}>
               <Text style={s.logo}>Match<Text style={{ color: C.yellow }}>Way</Text></Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <RatingPill onPress={onProfile} />
                 <TouchableOpacity style={s.profileBtn} onPress={onProfile} activeOpacity={0.8}>
                   <ProfileIcon size={22} />
                 </TouchableOpacity>
@@ -463,11 +464,6 @@ const s = StyleSheet.create({
     backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center',
   },
 
-  pinWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  pinHead: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center', marginBottom: -2 },
-  pinDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: C.bg },
-  pinStem: { width: 3, height: 18, backgroundColor: C.yellow },
-  pinShadow: { width: 10, height: 4, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.5)', marginTop: -1 },
 
   roundBack: {
     position: 'absolute', top: 48, left: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: C.card,

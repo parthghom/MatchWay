@@ -1,7 +1,7 @@
-// Drop search, laid out like Rapido:
-//   pickup box (your current address)  +  drop box (cursor here)
-//   "Map" button to pick the drop on the map
-//   recent places, or related places (nearest first) while you type.
+// Pickup + drop search, laid out like Rapido:
+//   two boxes you can both type in (pickup starts as your current address, cursor starts in drop)
+//   a "Select on map" row and a map icon for whichever box is active
+//   recent places, or related places (nearest first) while you type in the active box.
 // Results come from our backend (Ola Maps autocomplete), limited to RADIUS_KM.
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -19,26 +19,38 @@ function kmText(m) {
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
 }
 
-export default function SearchScreen({ user, pickup, recents, onBack, onSelect, onPickOnMap }) {
-  const [text, setText] = useState('');
+export default function SearchScreen({ user, pickup, recents, onBack, onSelect, onPickup, onPickOnMap }) {
+  const [active, setActive] = useState('drop');          // which box the list belongs to
+  const [dropText, setDropText] = useState('');
+  const [pickupText, setPickupText] = useState('');
+  const [pickupDirty, setPickupDirty] = useState(false); // true while the rider is typing in pickup
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [opening, setOpening] = useState(false);
   const [pickupName, setPickupName] = useState('Current location');
   const seq = useRef(0);
+  const dropRef = useRef(null);
+  const pickupRef = useRef(null);
+
+  const uLat = user ? user.lat : null;
+  const uLon = user ? user.lon : null;
 
   // your current address goes in the pickup box
   useEffect(() => {
-    if (!user || pickup) return;
-    api.get('/maps/reverse', { params: { lat: user.lat, lon: user.lon } })
+    if (uLat == null || pickup) return;
+    api.get('/maps/reverse', { params: { lat: uLat, lon: uLon } })
       .then((res) => { if (res.data.address) setPickupName(res.data.address); })
       .catch(() => {});
-  }, [user, pickup]);
+  }, [uLat, uLon, pickup]);
 
+  const pickupShown = pickupDirty ? pickupText : (pickup ? (pickup.address || pickup.name) : pickupName);
+  const query = (active === 'pickup' ? (pickupDirty ? pickupText : '') : dropText).trim();
+  const typing = query.length >= 2;
+
+  // same nearby / related suggestions for pickup and drop
   useEffect(() => {
-    const q = text.trim();
-    if (q.length < 2) {
+    if (query.length < 2) {
       setResults([]); setError(''); setLoading(false);
       return undefined;
     }
@@ -46,14 +58,14 @@ export default function SearchScreen({ user, pickup, recents, onBack, onSelect, 
     setLoading(true);
     const t = setTimeout(async () => {
       try {
-        const res = await api.get('/maps/search', { params: { q, lat: user?.lat, lon: user?.lon } });
+        const res = await api.get('/maps/search', { params: { q: query, lat: uLat ?? undefined, lon: uLon ?? undefined } });
         if (mine !== seq.current) return;
         const list = res.data
           .map((p) => ({
             ...p,
             // distance: Ola's own number, else worked out from the coordinates
             dist: p.distance_m != null ? p.distance_m
-              : (user && p.lat != null ? distanceKm(user.lat, user.lon, p.lat, p.lon) * 1000 : null),
+              : (uLat != null && p.lat != null ? distanceKm(uLat, uLon, p.lat, p.lon) * 1000 : null),
           }))
           .filter((p) => p.dist == null || p.dist <= RADIUS_KM * 1000)
           .sort((a, b) => (a.dist ?? 1e12) - (b.dist ?? 1e12));  // nearest first
@@ -65,7 +77,16 @@ export default function SearchScreen({ user, pickup, recents, onBack, onSelect, 
       }
     }, 300);
     return () => clearTimeout(t);
-  }, [text, user]);
+  }, [query, uLat, uLon]);
+
+  function focusPickup() {
+    setActive('pickup');
+  }
+
+  function focusDrop() {
+    setActive('drop');
+    setPickupDirty(false);   // half-typed pickup text is thrown away, the chosen pickup shows again
+  }
 
   async function choose(p) {
     if (opening) return;
@@ -86,10 +107,26 @@ export default function SearchScreen({ user, pickup, recents, onBack, onSelect, 
       Alert.alert('Too far', `Pick a place within ${RADIUS_KM} km of you.`);
       return;
     }
-    onSelect({ name: place.name, address: place.address, lat: place.lat, lon: place.lon });
+    const chosen = { name: place.name, address: place.address, lat: place.lat, lon: place.lon };
+    if (active === 'pickup') {
+      onPickup(chosen);           // pickup fixed, now ask for the drop
+      setPickupDirty(false);
+      setResults([]);
+      setActive('drop');
+      dropRef.current && dropRef.current.focus();
+    } else {
+      onSelect(chosen);
+    }
   }
 
-  const typing = text.trim().length >= 2;
+  function useCurrentLocation() {
+    onPickup(null);
+    setPickupDirty(false);
+    setResults([]);
+    setActive('drop');
+    dropRef.current && dropRef.current.focus();
+  }
+
   const data = typing ? results : recents;
 
   return (
@@ -105,25 +142,41 @@ export default function SearchScreen({ user, pickup, recents, onBack, onSelect, 
           <View style={s.dotDrop} />
         </View>
         <View style={{ flex: 1 }}>
-          <View style={s.pickup}>
-            <Text style={s.pickupText} numberOfLines={1}>{pickup ? (pickup.address || pickup.name) : pickupName}</Text>
+          <View style={[s.pickup, active === 'pickup' && s.boxOn]}>
+            <TextInput
+              ref={pickupRef}
+              value={pickupShown}
+              onFocus={focusPickup}
+              onChangeText={(t) => { setPickupText(t); setPickupDirty(true); }}
+              selectTextOnFocus
+              placeholder="Pickup location"
+              placeholderTextColor={C.muted}
+              style={[s.input, !pickupDirty && active !== 'pickup' && { color: C.muted }]}
+              returnKeyType="search"
+            />
+            {active === 'pickup' && (loading || opening) && <ActivityIndicator color={C.yellow} size="small" />}
+            {pickupDirty && pickupText.length > 0 && (
+              <TouchableOpacity onPress={() => { setPickupText(''); setPickupDirty(true); }}><Text style={s.clear}>✕</Text></TouchableOpacity>
+            )}
             <TouchableOpacity style={s.mapIcon} onPress={() => onPickOnMap('pickup')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <TargetIcon size={20} />
             </TouchableOpacity>
           </View>
-          <View style={s.dropBox}>
+          <View style={[s.dropBox, active === 'drop' && s.boxOn]}>
             <TextInput
+              ref={dropRef}
               autoFocus
-              value={text}
-              onChangeText={setText}
+              value={dropText}
+              onFocus={focusDrop}
+              onChangeText={setDropText}
               placeholder="Drop location"
               placeholderTextColor={C.muted}
               style={s.input}
               returnKeyType="search"
             />
-            {(loading || opening) && <ActivityIndicator color={C.yellow} size="small" />}
-            {text.length > 0 && !loading && !opening && (
-              <TouchableOpacity onPress={() => setText('')}><Text style={s.clear}>✕</Text></TouchableOpacity>
+            {active === 'drop' && (loading || opening) && <ActivityIndicator color={C.yellow} size="small" />}
+            {dropText.length > 0 && (
+              <TouchableOpacity onPress={() => setDropText('')}><Text style={s.clear}>✕</Text></TouchableOpacity>
             )}
             <TouchableOpacity style={s.mapIcon} onPress={() => onPickOnMap('drop')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <TargetIcon size={20} />
@@ -140,9 +193,20 @@ export default function SearchScreen({ user, pickup, recents, onBack, onSelect, 
         keyboardShouldPersistTaps="handled"
         keyExtractor={(p, i) => `${p.place_id || p.lat + ',' + p.lon}-${i}`}
         ListHeaderComponent={
-          <Text style={s.section}>
-            {typing ? `Places within ${RADIUS_KM} km` : 'Recent places'}
-          </Text>
+          <View>
+            {active === 'pickup' && !typing && !!pickup && (
+              <TouchableOpacity style={s.row} onPress={useCurrentLocation} activeOpacity={0.7}>
+                <View style={s.iconCol}><PinIcon size={22} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.name}>Current location</Text>
+                  <Text style={s.addr} numberOfLines={1}>{pickupName}</Text>
+                </View>
+              </TouchableOpacity>
+            )}
+            <Text style={s.section}>
+              {typing ? `Places within ${RADIUS_KM} km` : 'Recent places'}
+            </Text>
+          </View>
         }
         ListEmptyComponent={
           <Text style={s.empty}>
@@ -176,12 +240,15 @@ const s = StyleSheet.create({
   dotLine: { width: 2, height: 34, backgroundColor: C.line },
   dotDrop: { width: 12, height: 12, backgroundColor: C.yellow },
 
-  pickup: { height: 46, flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 12, paddingHorizontal: 14, marginBottom: 10 },
-  pickupText: { flex: 1, color: C.muted, fontSize: 15 },
+  pickup: {
+    height: 48, flexDirection: 'row', alignItems: 'center', borderRadius: 12, paddingHorizontal: 14, marginBottom: 10,
+    backgroundColor: C.card, borderWidth: 1.5, borderColor: 'transparent',
+  },
+  boxOn: { borderColor: C.yellow },
   mapIcon: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginLeft: 6 },
   dropBox: {
     height: 48, flexDirection: 'row', alignItems: 'center', borderRadius: 12, paddingHorizontal: 14,
-    backgroundColor: C.card, borderWidth: 1.5, borderColor: C.yellow,
+    backgroundColor: C.card, borderWidth: 1.5, borderColor: 'transparent',
   },
   input: { flex: 1, color: C.text, fontSize: 16, paddingVertical: 0 },
   clear: { color: C.muted, fontSize: 16, paddingHorizontal: 6 },

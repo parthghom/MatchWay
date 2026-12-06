@@ -1,11 +1,10 @@
 // Profile page: what you gave when you signed up, and the only Log out button in the app.
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { C } from '../../theme';
-import { BackArrow } from '../../components/icons';
+import ProfileTabs from '../../components/ProfileTabs';
 import RatingCard from '../../components/RatingCard';
 
-const TOP = (StatusBar.currentHeight || 24) + 10;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function cap(t) {
@@ -39,14 +38,7 @@ export default function ProfileScreen({ profile, email, onBack, onSignOut }) {
   const name = p.full_name || 'Rider';
 
   return (
-    <View style={s.screen}>
-      <View style={s.bar}>
-        <TouchableOpacity onPress={onBack} style={s.back} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <BackArrow />
-        </TouchableOpacity>
-        <Text style={s.barTitle}>Profile</Text>
-      </View>
-
+    <ProfileTabs onBack={onBack}>
       <ScrollView contentContainerStyle={s.body}>
         <View style={s.avatar}><Text style={s.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
         <Text style={s.name}>{name}</Text>
@@ -82,15 +74,11 @@ export default function ProfileScreen({ profile, email, onBack, onSignOut }) {
           <Text style={s.logoutText}>Log out</Text>
         </TouchableOpacity>
       </ScrollView>
-    </View>
+    </ProfileTabs>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg, paddingTop: TOP },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 44 },
-  back: { width: 40, justifyContent: 'center' },
-  barTitle: { color: C.text, fontSize: 20, fontWeight: '800' },
   body: { padding: 16, paddingBottom: 40 },
   avatar: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
   avatarText: { color: C.black, fontSize: 38, fontWeight: '800' },

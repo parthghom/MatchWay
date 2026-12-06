@@ -219,17 +219,7 @@ export default function WaitingScreen({ pickup, drop, vehicle, fareLow, fareHigh
           <View style={s.core}><View style={s.coreDot} /></View>
         </View>
         <Text style={s.nearLine}>{nearLine}</Text>
-        {nearby ? (
-          <View style={s.rangeRow}>
-            {nearby.map((t) => (
-              <View key={t.radius_m} style={[s.rangeChip, t.count > 0 && s.rangeChipOn]}>
-                <Text style={[s.rangeText, t.count > 0 && s.rangeTextOn]}>{t.radius_m}m · {t.count}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
         <Text style={s.title}>Waiting for peers on the same way</Text>
-        <Text style={s.sub}>We will group you with riders heading the same direction.</Text>
       </View>
 
       <View style={s.card}>

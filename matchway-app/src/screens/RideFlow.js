@@ -4,7 +4,6 @@ import {
   StyleSheet, Alert, StatusBar, ActivityIndicator,
 } from 'react-native';
 import { api } from '../api';
-import NotificationInbox from '../components/NotificationInbox';
 import WaitingScreen from './ride/WaitingScreen';
 import DriverSearchScreen from './ride/DriverSearchScreen';
 import MainTabs from './ride/MainTabs';
@@ -268,7 +267,7 @@ function RideFlowContent({ profile, email, onSignOut }) {
 }
 
 export default function RideFlow(props) {
-  return <View style={{flex:1,backgroundColor:C.bg,paddingTop:StatusBar.currentHeight || 0}}><NotificationInbox key={props.profile?.user_id}/><View style={{flex:1}}><RideFlowContent {...props}/></View></View>;
+  return <RideFlowContent {...props} />;
 }
 
 const s = StyleSheet.create({

@@ -7,12 +7,10 @@ import { useDriverLocation } from './useDriverLocation';
 import LocationProbe from './LocationProbe';
 import OlaMap from '../../components/OlaMap';
 import { TargetIcon, ProfileIcon } from '../../components/icons';
-import { RatingPill } from '../../components/RatingCard';
 import { useDriverRide } from './useDriverRide';
 import DriverRideCard from './DriverRideCard';
-import NotificationInbox from '../../components/NotificationInbox';
 
-const HEADER_H = 132;
+const HEADER_H = 100;
 export const VEHICLE_ICON = { bike: '🏍️', auto: '🛺', cab: '🚕' };
 
 export default function DriverHome({ vehicleType, driverId, driverName, onProfile, visible = true }) {
@@ -63,13 +61,11 @@ export default function DriverHome({ vehicleType, driverId, driverName, onProfil
         <View style={s.headerRow}>
           <Text style={s.logo}>Match<Text style={{ color: C.yellow }}>Way</Text></Text>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <RatingPill onPress={onProfile} />
             <TouchableOpacity style={s.profileBtn} onPress={onProfile} activeOpacity={0.8}>
               <ProfileIcon size={22} />
             </TouchableOpacity>
           </View>
         </View>
-        <NotificationInbox key={driverId}/>
       </View>
 
       <DriverRideCard

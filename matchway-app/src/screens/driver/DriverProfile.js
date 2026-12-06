@@ -1,16 +1,15 @@
 // Driver profile: his details, his vehicle, the photos he uploaded, and the Log out button at the end.
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar, Image, Modal, ActivityIndicator,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Modal, ActivityIndicator,
 } from 'react-native';
 import { C } from '../../theme';
 import { API } from '../../config';
 import { supabase } from '../../supabase';
-import { BackArrow } from '../../components/icons';
+import ProfileTabs from '../../components/ProfileTabs';
 import RatingCard from '../../components/RatingCard';
 import { VEHICLE_ICON } from './DriverHome';
 
-const TOP = (StatusBar.currentHeight || 24) + 10;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const STATUS = { approved: 'Verified', pending: 'Under review', rejected: 'Rejected' };
 const DOC_ORDER = ['aadhaar', 'pan', 'licence', 'rc', 'vehicle_photo'];
@@ -70,14 +69,7 @@ export default function DriverProfile({ profile, email, onBack, onSignOut }) {
   const ordered = DOC_ORDER.map((t) => docs.find((d) => d.doc_type === t)).filter(Boolean);
 
   return (
-    <View style={s.screen}>
-      <View style={s.bar}>
-        <TouchableOpacity onPress={onBack} style={s.back} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <BackArrow />
-        </TouchableOpacity>
-        <Text style={s.barTitle}>Profile</Text>
-      </View>
-
+    <ProfileTabs onBack={onBack}>
       <ScrollView contentContainerStyle={s.body}>
         <View style={s.avatar}><Text style={s.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
         <Text style={s.name}>{name}</Text>
@@ -127,15 +119,11 @@ export default function DriverProfile({ profile, email, onBack, onSignOut }) {
           <Text style={s.tapClose}>Tap anywhere to close</Text>
         </TouchableOpacity>
       </Modal>
-    </View>
+    </ProfileTabs>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg, paddingTop: TOP },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 44 },
-  back: { width: 40, justifyContent: 'center' },
-  barTitle: { color: C.text, fontSize: 20, fontWeight: '800' },
   body: { padding: 16, paddingBottom: 40 },
   avatar: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
   avatarText: { color: C.black, fontSize: 38, fontWeight: '800' },
