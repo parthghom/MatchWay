@@ -3,6 +3,9 @@
 # It ensures that gender preferences and vehicle capacities are strictly respected,
 # creating small "virtual" groups that can be matched with a single driver.
 
+import logging
+log = logging.getLogger("uvicorn.error")
+
 from app.engine.hash_map import HashMap
 from app.engine.kd_tree import haversine_m
 from app.models.rider import Rider
@@ -137,6 +140,7 @@ class RoomManager:
         if self.rooms_map.contains(key):
             rooms = self.rooms_map.get(key)
 
+        log.info("matching candidates=%d dynamic=%s", len(rooms), plan_for is not None)
         # Try to find an existing room that fits
         best_room = None
         best_gap = None
@@ -145,11 +149,13 @@ class RoomManager:
         best_overlap = -1
         for room in rooms:
             if not room.can_join(rider, request):
+                log.info("matching room=%s rejected: capacity/closed/flow/time/gender constraint", room.room_id)
                 continue
             tier = None
             if geo:
                 metres = self._closeness(room, pickup, drop, dynamic=plan_for is not None)
                 if metres is None:
+                    log.info("matching room=%s rejected: coordinates/pickup/drop constraint", room.room_id)
                     continue
                 tier = self._tier(metres)
             if is_blocked is not None:
@@ -160,6 +166,7 @@ class RoomManager:
                         blocked = True
                         break
                 if blocked:
+                    log.info("matching room=%s rejected: blocked", room.room_id)
                     continue
 
             gap = 0.0
@@ -173,6 +180,7 @@ class RoomManager:
                     if max_gap is not None and abs(theirs - mine) > max_gap:
                         too_far = True
                 if too_far:
+                    log.info("matching room=%s rejected: rating gap", room.room_id)
                     continue
                 gap = abs(total / len(room.members) - mine)
 
@@ -180,6 +188,7 @@ class RoomManager:
             if plan_for is not None:
                 plan = plan_for(room.rider_ids() + [rider.id])
                 if plan is None:
+                    log.info("matching room=%s rejected: no shared plan", room.room_id)
                     continue
             overlap = plan.overlap_percent if plan is not None else 0
             # nearer tier first, then the closer rating; on a full tie the older room keeps winning

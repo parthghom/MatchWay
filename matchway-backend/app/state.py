@@ -1,4 +1,5 @@
 import os
+import logging
 from app.storage.notifications import NotificationInbox
 from app.services.shared_routing import SharedPlanner, OlaRoadProvider
 from app.engine.driver_dispatch import DriverDispatcher
@@ -24,6 +25,7 @@ class AppState:
         self.dispatcher = DriverDispatcher()
         self.rides = RideService(self.dispatcher, planner=SharedPlanner(OlaRoadProvider())
                                  if os.getenv("MATCHWAY_DYNAMIC_ROUTING") == "1" else None)
+        logging.getLogger("uvicorn.error").info("matching startup: dynamic=%s", self.rides.planner is not None)
         self.spots = VirtualSpotService()
         self.verification = VerificationService()
         self.ocr = extract_text

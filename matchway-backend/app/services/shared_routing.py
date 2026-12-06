@@ -4,6 +4,9 @@ Only verified Ola geometry is used; no straight-line routing fallback.
 from dataclasses import dataclass
 from itertools import permutations
 import math
+import logging
+
+log = logging.getLogger("uvicorn.error")
 import urllib.parse
 from app.engine.kd_tree import haversine_m
 from app.services.ola_places import BASE, _api_key, _http_post
@@ -91,9 +94,11 @@ class OlaRoadProvider:
                 targets = (origin,) + tuple(stops)
                 if any(haversine_m(*leg.points[0], *targets[j]) > self.snap_m or
                        haversine_m(*leg.points[-1], *targets[j+1]) > self.snap_m for j,leg in enumerate(g.legs)):
+                    log.info("matching route rejected: endpoint snap exceeds %.1fm", self.snap_m)
                     continue
                 options.append(RoadOption(g, assess_route(raw, geometry_points=g.points, route_index=i)))
-            except (ValueError, TypeError, KeyError):
+            except (ValueError, TypeError, KeyError) as exc:
+                log.info("matching geometry rejected: %s", type(exc).__name__)
                 continue
         if not options:
             raise ValueError('no verified road route')
@@ -122,9 +127,12 @@ class SharedPlanner:
         overlap = 100.
         for i,p in enumerate(passengers):
             for q in passengers[:i]:
-                if haversine_m(*p.pickup,*q.pickup)>cfg.pickup_radius_m:
+                gap = haversine_m(*p.pickup,*q.pickup)
+                if gap>cfg.pickup_radius_m:
+                    log.info("matching pickup rejected: %.1fm", gap)
                     return None
                 result = calculate_overlap(p.solo,q.solo,cfg.overlap)
+                log.info("matching overlap: %.2f%% threshold=%.2f%%", result.overlap_percent, cfg.overlap.threshold_percent)
                 if not result.meets_threshold:
                     return None
                 overlap = min(overlap,result.overlap_percent)
@@ -143,22 +151,26 @@ class SharedPlanner:
             stops = tuple(g[0].drop for g in order)
             try:
                 options = self.provider(passengers[0].pickup, stops)
-            except (ValueError, RuntimeError, OSError):
+            except (ValueError, RuntimeError, OSError) as exc:
+                log.info("matching stop order unavailable: %s", type(exc).__name__)
                 continue
             for option in options:
                 g = option.geometry
                 if len(g.legs)!=len(order):
+                    log.info("matching stop order rejected: leg count mismatch")
                     continue
                 d=t=0.; detours=[]; valid=True
                 for leg, group in zip(g.legs,order):
                     d+=leg.distance_m; t+=leg.duration_s
                     for p in group:
                         if d > p.solo.distance_m*(1+cfg.detour_ratio)+1e-6 or t > p.solo.duration_s*(1+cfg.detour_ratio)+1e-6 or t-p.solo.duration_s>cfg.extra_seconds:
+                            log.info("matching detour rejected: distance=%.1fm baseline=%.1fm duration=%.1fs baseline=%.1fs", d,p.solo.distance_m,t,p.solo.duration_s)
                             valid=False
                         detours.append((p.rider_id,d,t))
                 if valid:
                     candidates.append(SharedPlan(tuple(tuple(p.rider_id for p in group) for group in order),g,option.quality,overlap,tuple(detours)))
         if not candidates:
+            log.info("matching rejected: no feasible stop order")
             return None
         comparison=compare_routes([p.quality for p in candidates])
         if comparison.selected_position is not None:

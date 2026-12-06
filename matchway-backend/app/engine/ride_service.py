@@ -1,3 +1,4 @@
+import logging
 # RideService is the central orchestrator for the MatchWay system.
 # The lifecycle follows this order:
 # 1. request: Rider enters system -> placed in VirtualRoom -> matches found.
@@ -197,7 +198,8 @@ class RideService:
     def _plan_for(self, ids):
         try:
             return self.planner.plan([self.passenger_routes.get(r) for r in ids])
-        except (ValueError, RuntimeError, OSError, KeyError):
+        except (ValueError, RuntimeError, OSError, KeyError) as exc:
+            logging.getLogger("uvicorn.error").info("matching planner failed: %s", type(exc).__name__)
             return None
 
     def _ensure_plan(self, room):
